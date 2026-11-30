@@ -1815,7 +1815,16 @@ One Piece 1100/1155"></textarea>
   const CHECK = '<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   function abrirMenu(anime, boton) {
-    abrirMenuGeneral(boton, anime.estado, "Mover a…", id => { anime.estado = id; guardar(); dibujarSinSaltar(); });
+    abrirMenuGeneral(boton, anime.estado, "Mover a…", id => {
+      const antes = { estado: anime.estado, nota: anime.nota };
+      anime.estado = id;
+      // Pendiente = aún no lo has visto, así que no tiene calificación
+      const quitada = id === "pendiente" && anime.nota !== "" && anime.nota != null;
+      if (quitada) anime.nota = "";
+      guardar(); dibujarSinSaltar();
+      if (quitada) avisar(`${anime.nombre} pasa a Pendiente sin calificación (tenía ★ ${String(antes.nota).replace(".", ",")})`, "info", {
+        texto: "↩ Deshacer", accion: () => { anime.estado = antes.estado; anime.nota = antes.nota; guardar(); dibujarSinSaltar(); } });
+    });
   }
   function abrirMenuGeneral(boton, actual, cabeza, alElegir, opciones = ESTADOS) {
     if (botonMenu === boton) { cerrarMenu(); return; }
@@ -2023,7 +2032,7 @@ One Piece 1100/1155"></textarea>
     const vistosTxt = f("fichaVistos").value, totalTxt = f("fichaTotal").value, notaTxt = f("fichaNota").value;
     let vistos = vistosTxt === "" ? "" : parseInt(vistosTxt);
     const total = totalTxt === "" ? "" : parseInt(totalTxt);
-    const nota = notaTxt === "" ? "" : Math.round(parseFloat(notaTxt.replace(",", ".")) * 10) / 10;
+    let nota = notaTxt === "" ? "" : Math.round(parseFloat(notaTxt.replace(",", ".")) * 10) / 10;
     const inicio = f("fichaInicio").value, fin = f("fichaFin").value;
 
     if (!nombre) { err.textContent = "Ponle un nombre al anime."; return; }
@@ -2034,6 +2043,7 @@ One Piece 1100/1155"></textarea>
     if (inicio && fin && fin < inicio) { err.textContent = "La fecha de finalización no puede ser anterior a la de inicio."; return; }
 
     if (fichaEstado === "visto" && total) vistos = total; // terminado: todos vistos
+    if (fichaEstado === "pendiente") nota = "";            // pendiente: aún sin calificación
     const valores = { ...fichaExtra, nombre, estado: fichaEstado, imagen: fichaImagen, vistos, total, nota,
                       inicio, fin, comentario: f("fichaComentario").value.trim(), favorito: fichaFavorito,
                       prioridad: fichaEstado === "pendiente" ? fichaPrioridad : (fichaAnime ? fichaAnime.prioridad || "" : ""),
