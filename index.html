@@ -1822,6 +1822,7 @@ One Piece 1100/1155"></textarea>
       const quitada = id === "pendiente" && anime.nota !== "" && anime.nota != null;
       if (quitada) anime.nota = "";
       guardar(); dibujarSinSaltar();
+      if (id === "viendo" || id === "visto") revisarSecuela(anime);
       if (quitada) avisar(`${anime.nombre} pasa a Pendiente sin calificación (tenía ★ ${String(antes.nota).replace(".", ",")})`, "info", {
         texto: "↩ Deshacer", accion: () => { anime.estado = antes.estado; anime.nota = antes.nota; guardar(); dibujarSinSaltar(); } });
     });
@@ -2062,6 +2063,7 @@ One Piece 1100/1155"></textarea>
     }
     // Te quedas en el apartado y en el sitio donde estabas
     const guardado = fichaAnime || valores, nuevo = !fichaAnime;
+    if (guardado.estado === "viendo" || guardado.estado === "visto") setTimeout(() => revisarSecuela(guardado), 300);
     guardar(); dibujarSinSaltar(); cerrarFicha();
     // Si ahora está en otro apartado, se avisa con un botón para ir a verlo
     if (guardado.estado !== seleccionado || !panelAbierto) {
@@ -3371,6 +3373,7 @@ One Piece 1100/1155"></textarea>
       anime.estado = "viendo";
       if (!anime.inicio) anime.inicio = hoy();
       mensaje = `▶ ${anime.nombre} pasa a Viendo (episodio ${vistos})`;
+      setTimeout(() => revisarSecuela(anime), 300);
     }
     // Si ha terminado un anime que ya no se emite, pasa a Visto
     if (!anime.enEmision && anime.total && vistos >= parseInt(anime.total)) {
@@ -3632,6 +3635,22 @@ One Piece 1100/1155"></textarea>
   const CAMPOS_AL = `id idMal episodes status nextAiringEpisode { episode airingAt } coverImage { large }
     relations { edges { relationType node { id idMal type format status episodes title { romaji english }
       coverImage { large } startDate { year month day } nextAiringEpisode { episode airingAt } } } }`;
+
+  // Comprueba al momento si un anime tiene continuación (al pasarlo a Viendo o Visto)
+  async function revisarSecuela(anime) {
+    if (!navigator.onLine || anime.estado === "dejado") return;
+    try {
+      let q, v;
+      if (anime.anilistId) { q = `query ($i: Int) { Media(id: $i, type: ANIME) { ${CAMPOS_AL} } }`; v = { i: anime.anilistId }; }
+      else if (anime.malId) { q = `query ($i: Int) { Media(idMal: $i, type: ANIME) { ${CAMPOS_AL} } }`; v = { i: anime.malId }; }
+      else { q = `query ($s: String) { Media(search: $s, type: ANIME) { ${CAMPOS_AL} } }`; v = { s: anime.nombre }; anime.buscadoAL = true; }
+      const d = await consultaAniList(q, v);
+      if (!d || !d.Media) return;
+      anime.yaRevisado = false;          // el cartel ya sale en la lista: sin aviso flotante repetido
+      aplicarDatosAniList(anime, d.Media, []);
+      guardar(); dibujarSinSaltar();
+    } catch (e) { /* sin conexión o AniList ocupado: se mirará en la próxima actualización */ }
+  }
 
   // Busca la siguiente temporada (secuela) en las relaciones de AniList
   function buscarSecuela(m, descartadas = []) {
@@ -4021,7 +4040,7 @@ One Piece 1100/1155"></textarea>
       }
       // 1b) En emisión pero sin número de AniList ni de MyAnimeList (encontrados en Kitsu):
       //     se buscan por nombre en AniList, de 10 en 10, para saber cuándo sale el próximo episodio
-      const sinAL = animes.filter(a => !a.anilistId && !a.malId && a.enEmision && !a.buscadoAL);
+      const sinAL = animes.filter(a => !a.anilistId && !a.malId && !a.buscadoAL);
       for (let i = 0; i < sinAL.length; i += 10) {
         const grupo = sinAL.slice(i, i + 10);
         const variables = {};
