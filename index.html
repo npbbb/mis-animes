@@ -570,6 +570,22 @@
 
   /* Novedades */
   .novedades { margin-bottom: 0; }
+
+  /* Columnas a los lados (pantallas de 1360 px o más) */
+  .lado {
+    position: fixed; top: 24px; z-index: 5; width: 340px; max-height: calc(100vh - 48px);
+    display: flex; flex-direction: column; margin: 0; overflow: hidden;
+  }
+  .lado[hidden] { display: none; }
+  .lado-izq { left: max(16px, calc(50vw - 320px - 340px - 28px)); }
+  .lado-der { right: max(16px, calc(50vw - 320px - 340px - 28px)); }
+  .lado-cabeza { padding: 2px 4px 10px; border-bottom: 1px solid #2a2a3a; margin-bottom: 10px; }
+  .lado-cabeza h3 { margin: 0 0 2px; font-size: 18px; color: #fff; }
+  .lado-cabeza p { margin: 0; font-size: 12.5px; color: #aaa; }
+  .lado-cuerpo { overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; margin-right: -4px; }
+  .lado-cuerpo::-webkit-scrollbar { width: 6px; }
+  .lado-cuerpo::-webkit-scrollbar-thumb { background: #3a3a52; border-radius: 3px; }
+  .lado .noticia .foto { width: 72px; height: 60px; }
   .pestanas { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: #101017; border: 1px solid #2a2a3a; margin-bottom: 12px; }
   .pestana {
     flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
@@ -927,6 +943,15 @@
 </head>
 <body>
 <div class="fondo-imagen"></div>
+<!-- Pantallas anchas: Calendario a la izquierda y Noticias a la derecha (en móvil siguen abajo, con pestañas) -->
+<aside class="estadisticas lado lado-izq" id="ladoCalendario" hidden aria-label="Calendario">
+  <div class="lado-cabeza"><h3>📅 Calendario</h3><p>Cuándo salen tus episodios</p></div>
+  <div class="lado-cuerpo" id="ladoCalendarioCuerpo"></div>
+</aside>
+<aside class="estadisticas lado lado-der" id="ladoNoticias" hidden aria-label="Noticias">
+  <div class="lado-cabeza"><h3>📰 Noticias</h3><p>Novedades de anime</p></div>
+  <div class="lado-cuerpo" id="ladoNoticiasCuerpo"></div>
+</aside>
 <div class="contenedor">
   <header class="cabecera">
     <img class="portada" alt="Imagen de portada" src="img/portada.webp">
@@ -2919,6 +2944,7 @@ One Piece 1100/1155"></textarea>
   function elegirPestana(p) {
     pestanaNov = p;
     try { localStorage.setItem("mis-animes-nov-pestana", p); } catch (e) {}
+    if (pantallaAncha.matches) return; // en pantalla ancha se ven los dos a la vez
     document.getElementById("tabCalendario").classList.toggle("activa", p === "calendario");
     document.getElementById("tabNoticias").classList.toggle("activa", p === "noticias");
     document.getElementById("tabCalendario").setAttribute("aria-selected", p === "calendario");
@@ -2929,6 +2955,28 @@ One Piece 1100/1155"></textarea>
   }
   document.getElementById("tabCalendario").addEventListener("click", () => elegirPestana("calendario"));
   document.getElementById("tabNoticias").addEventListener("click", () => elegirPestana("noticias"));
+
+  // Pantalla ancha: Calendario a la izquierda y Noticias a la derecha, siempre a la vista.
+  // Pantalla estrecha (móvil, tablet): como antes, abajo con pestañas.
+  const pantallaAncha = window.matchMedia("(min-width: 1360px)");
+  function colocarNovedades() {
+    const pCal = document.getElementById("panelCalendario"), pNot = document.getElementById("panelNoticias");
+    const ancha = pantallaAncha.matches;
+    document.getElementById("ladoCalendario").hidden = !ancha;
+    document.getElementById("ladoNoticias").hidden = !ancha;
+    secNov.hidden = ancha;
+    if (ancha) {
+      document.getElementById("ladoCalendarioCuerpo").appendChild(pCal);
+      document.getElementById("ladoNoticiasCuerpo").appendChild(pNot);
+      pCal.hidden = false; pNot.hidden = false;
+      cargarNoticias(false);
+    } else {
+      const cuerpo = secNov.querySelector(".est-cuerpo");
+      cuerpo.appendChild(pCal); cuerpo.appendChild(pNot);
+      elegirPestana(pestanaNov);
+    }
+  }
+  pantallaAncha.addEventListener("change", colocarNovedades);
 
   // Miniatura reutilizable
   function crearMini(anime) {
@@ -3284,7 +3332,7 @@ One Piece 1100/1155"></textarea>
     pintarNoticias(datos, "Novedades de anime de MyAnimeList y Ramen Para Dos · actualizadas ahora" + (fallo ? " (una de las dos webs no respondió)" : ""));
   }
   document.getElementById("noticiasActualizar").addEventListener("click", () => cargarNoticias(true));
-  elegirPestana(pestanaNov === "noticias" && secNov.classList.contains("abierto") ? "noticias" : (pestanaNov === "noticias" ? "noticias" : "calendario"));
+  colocarNovedades(); // a los lados en pantallas anchas, o abajo con pestañas
 
   // ---------- Botón +1 episodio ----------
   // Máximo: los episodios emitidos si está en emisión, o el total si ya terminó (0 = no se sabe)
