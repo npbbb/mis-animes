@@ -3336,7 +3336,11 @@ One Piece 1100/1155"></textarea>
 
   // ---------- Botón +1 episodio ----------
   // Máximo: los episodios emitidos si está en emisión, o el total si ya terminó (0 = no se sabe)
-  function limiteEpisodios(anime) { return anime.enEmision ? emitidosReales(anime) : (parseInt(anime.total) || 0); }
+  function limiteEpisodios(anime) {
+    const total = parseInt(anime.total) || 0;
+    if (!anime.enEmision && total) return total;   // ya terminó: el total
+    return emitidosReales(anime);                   // en emisión o sin total: los que han salido (0 = no se sabe)
+  }
   // ¿Queda algún episodio por ver? Si no se sabe cuántos hay, sí (el botón se muestra)
   function quedanEpisodiosPorVer(anime) {
     const limite = limiteEpisodios(anime);
@@ -3989,6 +3993,20 @@ One Piece 1100/1155"></textarea>
         animes.forEach(an => {
           const m = lista.find(x => (an.anilistId && x.id === an.anilistId) || (!an.anilistId && an.malId && x.idMal === an.malId));
           if (m) { nuevos += aplicarDatosAniList(an, m, mensajes); cambios = true; }
+        });
+      }
+      // 1a) En emisión pero sin fecha del próximo episodio: ¿cuál fue el último que salió? (para saber cuántos hay)
+      const sinUltimo = animes.filter(a => a.enEmision && a.anilistId && !(a.proximoEp && a.proximoEp.fecha > Date.now()));
+      for (let i = 0; i < sinUltimo.length; i += 10) {
+        const grupo = sinUltimo.slice(i, i + 10);
+        const variables = {};
+        grupo.forEach((a, j) => { variables["i" + j] = a.anilistId; });
+        const q = `query (${grupo.map((_, j) => "$i" + j + ": Int").join(", ")}) { ` +
+          grupo.map((_, j) => `a${j}: Page(perPage: 1) { airingSchedules(mediaId: $i${j}, notYetAired: false, sort: TIME_DESC) { episode airingAt } }`).join(" ") + " }";
+        const d = await consultaAniList(q, variables);
+        grupo.forEach((an, j) => {
+          const ult = d["a" + j] && d["a" + j].airingSchedules && d["a" + j].airingSchedules[0];
+          if (ult && ult.episode && ult.episode > (parseInt(an.emitidos) || 0)) { an.emitidos = ult.episode; cambios = true; }
         });
       }
       // 1b) En emisión pero sin número de AniList ni de MyAnimeList (encontrados en Kitsu):
