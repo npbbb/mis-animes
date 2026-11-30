@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/__/auth/:ruta*", "destination": "https://mis-animes-8c96e.firebaseapp.com/__/auth/:ruta*" },
+    { "source": "/__/firebase/:ruta*", "destination": "https://mis-animes-8c96e.firebaseapp.com/__/firebase/:ruta*" },
+    { "source": "/noticias/mal", "destination": "https://myanimelist.net/rss/news.xml" },
+    { "source": "/noticias/ramen", "destination": "https://ramenparados.com/category/anime/feed/" }
+  ]
+}
