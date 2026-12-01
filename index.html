@@ -58,6 +58,22 @@
   @media (max-width: 420px) { h1 { font-size: 34px; } }
   .cabecera { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
   .cabecera > div:nth-child(2) { flex: 1; min-width: 0; }
+  .portada-caja { position: relative; flex-shrink: 0; line-height: 0; }
+  .chapa-logros {
+    position: absolute; right: -10px; bottom: -10px; width: 50px; height: 50px; padding: 4px 0 0; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1;
+    border-radius: 14px; border: 1px solid rgba(255,212,59,.55); font: inherit; line-height: 1.1;
+    background: linear-gradient(160deg, #2a2418, #121218); box-shadow: 0 6px 16px -6px rgba(0,0,0,.9), 0 0 12px rgba(255,212,59,.18);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .chapa-logros:hover { transform: scale(1.08); box-shadow: 0 6px 16px -6px rgba(0,0,0,.9), 0 0 16px rgba(255,212,59,.4); }
+  .chapa-logros .trofeo { font-size: 20px; }
+  .chapa-logros small { font-size: 10.5px; font-weight: 700; color: #ffd43b; }
+  .chapa-barra { width: 34px; height: 3px; border-radius: 2px; background: #33302a; overflow: hidden; margin-top: 2px; }
+  .chapa-barra span { display: block; height: 100%; background: linear-gradient(90deg, #ffd43b, #ff922b); }
+  .chapa-logros.brilla { animation: chapaBrilla 1.2s ease-in-out 3; }
+  @keyframes chapaBrilla { 50% { transform: scale(1.15); box-shadow: 0 0 22px rgba(255,212,59,.8); } }
+  @media (max-width: 420px) { .chapa-logros { width: 44px; height: 44px; right: -8px; bottom: -8px; } .chapa-logros .trofeo { font-size: 17px; } }
 
   /* Cuenta y sincronización */
   .cuenta { flex-shrink: 0; }
@@ -987,7 +1003,14 @@
 </aside>
 <div class="contenedor">
   <header class="cabecera">
-    <img class="portada" alt="Imagen de portada" src="img/portada.webp">
+    <div class="portada-caja">
+      <img class="portada" alt="Imagen de portada" src="img/portada.webp">
+      <!-- Cuadradito de logros: al pulsarlo se abren todos -->
+      <button type="button" class="chapa-logros" id="abrirLogros" title="Tus logros" aria-label="Ver tus logros">
+        <span class="trofeo">🏆</span><small id="logrosResumen">0/0</small>
+        <span class="chapa-barra"><span id="logrosBarra"></span></span>
+      </button>
+    </div>
     <div>
       <h1>Mis animes</h1>
       <p class="subtitulo">Anota lo que ves, lo que tienes pendiente y lo que dejaste.</p>
@@ -1127,11 +1150,6 @@
       </div>
       <p class="top-titulo">Tu top 3</p>
       <ol class="top" id="estTop"></ol>
-      <button type="button" class="boton-logros" id="abrirLogros">
-        <span class="trofeo">🏆</span>
-        <span class="lg-txt">Logros<small id="logrosResumen">⭐ 0 de 0 estrellas</small></span>
-        <span class="lg-barra"><div id="logrosBarra"></div></span>
-      </button>
     </div>
   </section>
 
@@ -4633,7 +4651,8 @@ One Piece 1100/1155"></textarea>
     const lista = listaLogros(datosLogros());
     const tengo = lista.reduce((s, l) => s + l.nivel, 0), posibles = lista.reduce((s, l) => s + l.metas.length, 0);
     // Botón en Estadísticas
-    document.getElementById("logrosResumen").textContent = `⭐ ${tengo} de ${posibles} estrellas`;
+    document.getElementById("logrosResumen").textContent = `${tengo}/${posibles}`;
+    document.getElementById("abrirLogros").title = `Tus logros: ${tengo} de ${posibles} estrellas`;
     document.getElementById("logrosBarra").style.width = Math.round(tengo / posibles * 100) + "%";
     // Avisar de los niveles nuevos (la primera vez se apuntan todos sin avisar, para no llenar la pantalla)
     let avisados = null;
@@ -4652,6 +4671,8 @@ One Piece 1100/1155"></textarea>
     avisar(`🏆 ¡Logro! ${l.icono} ${l.nombre}${nivelTxt}` + (nuevos.length > 1 ? ` (y ${nuevos.length - 1} más)` : ""), "ok",
       { texto: "Ver", accion: abrirLogros });
     lanzarConfeti();
+    const chapa = document.getElementById("abrirLogros");
+    chapa.classList.remove("brilla"); void chapa.offsetWidth; chapa.classList.add("brilla");
   }
   function abrirLogros() {
     const lista = listaLogros(datosLogros());
