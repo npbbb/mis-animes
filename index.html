@@ -4834,7 +4834,7 @@ One Piece 1100/1155"></textarea>
       console.warn("No se pudieron actualizar los episodios:", e);
       fallo = true;
     }
-    if (cambios) { guardar(); dibujar(); }
+    if (cambios) { rellenarVistos(false); try { fotoDiversion(); } catch (e) {} guardar(); dibujar(); }
     setTimeout(completarHorariosSemanales, 2000); // horarios semanales para los que no tienen fecha
     boton.classList.remove("girando");
     document.getElementById("refrescarTxt").textContent = "Actualizar";
@@ -4957,6 +4957,7 @@ One Piece 1100/1155"></textarea>
     try { localStorage.setItem(CLAVE, JSON.stringify(animes)); } catch (e) {}
     try { fotoDiversion(); resumenAnioBoton(); } catch (e) {} // cambios de otro aparato: sin confeti ni registro aquí
     dibujar();
+    setTimeout(() => { try { rellenarVistos(); } catch (e) {} }, 500);
   }
 
   // Cuando inicias sesión, decide qué lista usar
@@ -5230,6 +5231,18 @@ One Piece 1100/1155"></textarea>
     try { localStorage.setItem(CLAVE_REGISTRO, JSON.stringify(registro)); } catch (e) {}
   }
 
+  // Animes en Visto con «0 de 24 episodios»: si están en Visto, es que los viste todos
+  // (no cuenta como episodios vistos hoy, ni para la racha ni para los logros de un día)
+  function rellenarVistos(guardarYa = true) {
+    let n = 0;
+    animes.forEach(a => {
+      const t = parseInt(a.total);
+      if (a.estado === "visto" && t > 0 && !(parseInt(a.vistos) > 0)) { a.vistos = t; n++; }
+    });
+    if (n && guardarYa) { try { fotoDiversion(); } catch (e) {} guardar(); dibujar(); }
+    return n;
+  }
+
   // Foto de cómo estaba cada anime, para saber qué ha cambiado al guardar
   let fotoAnterior = new Map();
   function fotoDiversion() {
@@ -5463,6 +5476,7 @@ One Piece 1100/1155"></textarea>
   document.getElementById("fondoLogros").addEventListener("click", e => { if (e.target.id === "fondoLogros") e.currentTarget.classList.remove("visible"); });
 
   fotoDiversion();
+  rellenarVistos();
   revisarLogros();
   pintarRacha();
   setInterval(() => { if (!document.hidden) pintarRacha(); }, 10 * 60 * 1000); // por si pasa la medianoche con la página abierta
