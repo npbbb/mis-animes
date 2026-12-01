@@ -971,6 +971,11 @@
   .anio-ficha .anio-top li { border-left: 0; margin: 0; padding: 6px 10px 6px 6px; }
   .anio-ficha .anio-top .mini { width: 34px; height: 46px; }
   .anio-ficha .anio-extra li { display: block; border: 0; background: none; margin: 0; padding: 2px 0; }
+  .anio-top .num-pos { font-size: 12px; color: #888; font-weight: 700; }
+  .anio-top .cuando { font-size: 12px; color: #999; white-space: nowrap; }
+  .anio-top .nt:empty { display: none; }
+  .anio-ficha .anio-todos { gap: 6px; }
+  .anio-ficha .anio-todos .mini { width: 28px; height: 38px; font-size: 13px; }
   .anio-vacio { text-align: center; color: #aaa; font-size: 14px; padding: 18px 6px; line-height: 1.5; }
 
   /* Contador de vida perdida y racha */
@@ -5012,6 +5017,20 @@ One Piece 1100/1155"></textarea>
       });
       c.appendChild(ol);
     }
+    // Todos los que terminaste ese año, por orden de fecha
+    c.appendChild(el("p", "anio-sec", `Todos los que terminaste (${numES(d.terminados.length)})`));
+    const todos = el("ol", "anio-top anio-todos");
+    const fechaOrden = a => a.fin || (a.ultimoVisto ? fechaLocal(new Date(a.ultimoVisto)) : "");
+    [...d.terminados].sort((a, b) => fechaOrden(a).localeCompare(fechaOrden(b)) || a.nombre.localeCompare(b.nombre, "es")).forEach((a, i) => {
+      const f = fechaOrden(a);
+      const cuando = f ? `${parseInt(f.slice(8, 10))} ${MESES[parseInt(f.slice(5, 7)) - 1].slice(0, 3)}` : "";
+      const nota = a.nota !== "" && a.nota != null && !isNaN(parseFloat(a.nota)) ? "★ " + numES(parseFloat(a.nota), 1) : "";
+      const li = el("li");
+      li.append(el("span", "pos num-pos", i + 1), crearMini(a), el("span", "nom", a.nombre + (a.favorito ? " 💖" : "")), el("span", "cuando", cuando), el("span", "nt", nota));
+      li.addEventListener("click", () => { document.getElementById("fondoAnio").classList.remove("visible"); irAlAnime(a); });
+      todos.appendChild(li);
+    });
+    c.appendChild(todos);
     // Curiosidades
     const extra = el("ul", "anio-extra"), linea = (...partes) => { const li = el("li"); li.append(...partes); extra.appendChild(li); };
     if (d.primero) linea("🌅 Empezaste el año terminando ", el("b", null, d.primero.nombre));
