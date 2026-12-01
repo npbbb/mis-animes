@@ -4207,14 +4207,22 @@ One Piece 1100/1155"></textarea>
   // ---- Elegir, entre varios resultados, el que de verdad es tu anime ----
   // (antes se cogía el primero, y «Demon Slayer» acababa siendo otro anime)
   const normTitulo = t => (t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const PALABRAS_VACIAS = new Set(["the", "a", "an", "of", "no", "to", "wa", "ga", "wo", "de", "la", "el", "los", "las", "y", "and", "in", "season", "temporada"]);
+  const palabrasClave = t => normTitulo(t).split(" ").filter(w => w && !PALABRAS_VACIAS.has(w)).map(w => w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
   function parecidoTitulo(nombre, titulos) {      // 0 = nada que ver, 1 = igual
     const n = normTitulo(nombre); if (!n) return 0;
+    const pn = palabrasClave(nombre);
     let mejor = 0;
-    for (const t of titulos.map(normTitulo).filter(Boolean)) {
+    for (const original of titulos.filter(Boolean)) {
+      const t = normTitulo(original); if (!t) continue;
       if (t === n) return 1;
-      if (t.startsWith(n + " ") || n.startsWith(t + " ")) { mejor = Math.max(mejor, 0.85); continue; }
-      const a = new Set(n.split(" ")), b = new Set(t.split(" "));
+      // El título de la web empieza por tu nombre: «demon slayer» → «demon slayer kimetsu no yaiba»
+      if (t.startsWith(n + " ")) { mejor = Math.max(mejor, 0.85); continue; }
+      const pt = palabrasClave(original);
+      if (!pn.length || !pt.length) continue;
+      const a = new Set(pn), b = new Set(pt);
       const comunes = [...a].filter(x => b.has(x)).length;
+      if (comunes === a.size && comunes === b.size) { mejor = Math.max(mejor, 0.95); continue; } // «Kingdom of ruins» = «The Kingdoms of Ruin»
       mejor = Math.max(mejor, comunes / Math.max(a.size, b.size) * 0.8);
     }
     return mejor;
@@ -4234,6 +4242,44 @@ One Piece 1100/1155"></textarea>
     return mejor;
   }
   const CAMPOS_TITULO = `title { romaji english native } synonyms popularity format seasonYear`;
+  // Variantes del nombre por si AniList no lo encuentra tal cual (singular/plural): «Kingdom of ruins» → «Kingdoms of Ruin»
+  function variantesNombre(nombre) {
+    const pal = nombre.trim().split(/\s+/), largas = pal.map((w, i) => w.length > 3 && /^[a-z]+$/i.test(w) ? i : -1).filter(i => i >= 0).slice(0, 3);
+    const res = new Set();
+    for (let mask = 1; mask < (1 << largas.length); mask++) {
+      const v = [...pal];
+      largas.forEach((i, k) => { if (mask & (1 << k)) v[i] = /s$/i.test(v[i]) ? v[i].slice(0, -1) : v[i] + "s"; });
+      res.add(v.join(" "));
+    }
+    return [...res].filter(v => v.toLowerCase() !== nombre.toLowerCase()).slice(0, 7);
+  }
+  // Busca en AniList; si no sale nada, prueba variantes y después Kitsu (que entiende nombres «parecidos»)
+  async function buscarCandidatosAniList(texto, cuantos = 8) {
+    const campos = `${CAMPOS_AL} ${CAMPOS_TITULO}`;
+    const d = await consultaAniList(`query ($s: String) { Page(perPage: ${cuantos}) { media(search: $s, type: ANIME, isAdult: false) { ${campos} } } }`, { s: texto });
+    let lista = (d && d.Page && d.Page.media) || [];
+    if (lista.length) return lista;
+    const vars = variantesNombre(texto);
+    if (vars.length) {
+      const v = {}; vars.forEach((x, j) => { v["s" + j] = x; });
+      const d2 = await consultaAniList(`query (${vars.map((_, j) => "$s" + j + ": String").join(", ")}) { ` +
+        vars.map((_, j) => `a${j}: Page(perPage: 4) { media(search: $s${j}, type: ANIME, isAdult: false) { ${campos} } }`).join(" ") + " }", v);
+      vars.forEach((_, j) => { ((d2 && d2["a" + j] && d2["a" + j].media) || []).forEach(m => { if (!lista.some(x => x.id === m.id)) lista.push(m); }); });
+      if (lista.length) return lista;
+    }
+    // Kitsu → número de MyAnimeList → AniList
+    try {
+      const r = await pedir("https://kitsu.app/api/edge/anime?page%5Blimit%5D=5&include=mappings&filter%5Btext%5D=" + encodeURIComponent(texto), {}, 12);
+      const k = r.ok ? await r.json() : null;
+      const malIds = ((k && k.included) || []).filter(x => x.type === "mappings" && x.attributes && x.attributes.externalSite === "myanimelist/anime")
+        .map(x => parseInt(x.attributes.externalId)).filter(Boolean);
+      if (malIds.length) {
+        const d3 = await consultaAniList(`query ($m: [Int]) { Page(perPage: 10) { media(idMal_in: $m, type: ANIME) { ${campos} } } }`, { m: malIds });
+        lista = (d3 && d3.Page && d3.Page.media) || [];
+      }
+    } catch (e) {}
+    return lista;
+  }
 
   // Comprueba al momento si un anime tiene continuación (al pasarlo a Viendo o Visto)
   async function revisarSecuela(anime) {
@@ -4515,7 +4561,7 @@ One Piece 1100/1155"></textarea>
         try { datos = await consultaAniList(q, variables); } catch (e) {}
         grupo.forEach((an, j) => {
           const lista = datos && datos["a" + j] && datos["a" + j].media;
-          const elegido = elegirMejor(an.nombre, (lista || []).map(x => ({ titulos: titulosAL(x), popularidad: x.popularity, formato: x.format, m: x })));
+          const elegido = elegirMejor(an.nombre, (lista || []).map(x => ({ titulos: titulosAL(x), popularidad: x.popularity, formato: x.format, m: x })), 0.45);
           const m = elegido && elegido.m;
           if (m) encontrado(an, "AniList", r => { aplicarDatosAniList(r, m, []); r.yaRevisado = false; });
           else noEsta(an, "AniList", !datos);
@@ -4539,7 +4585,7 @@ One Piece 1100/1155"></textarea>
         const d = resp && resp.ok ? await resp.json().catch(() => null) : null;
         const elegidoJ = elegirMejor(an.nombre, ((d && d.data) || []).map(x => ({
           titulos: [x.title, x.title_english, x.title_japanese, ...(x.title_synonyms || []), ...((x.titles || []).map(t => t.title))],
-          popularidad: x.members, formato: x.type === "TV" ? "TV" : x.type, a: x })));
+          popularidad: x.members, formato: x.type === "TV" ? "TV" : x.type, a: x })), 0.45);
         const a = elegidoJ && elegidoJ.a;
         if (a) encontrado(an, "MyAnimeList", r => {
           r.malId = a.mal_id || null;
@@ -4568,7 +4614,7 @@ One Piece 1100/1155"></textarea>
         }
         const elegidoK = elegirMejor(an.nombre, ((d && d.data) || []).filter(x => x.attributes).map(x => ({
           titulos: [x.attributes.canonicalTitle, ...Object.values(x.attributes.titles || {}), ...(x.attributes.abbreviatedTitles || [])],
-          popularidad: x.attributes.userCount, formato: x.attributes.subtype === "TV" ? "TV" : x.attributes.subtype, k: x })));
+          popularidad: x.attributes.userCount, formato: x.attributes.subtype === "TV" ? "TV" : x.attributes.subtype, k: x })), 0.45);
         const k = elegidoK && elegidoK.k;
         if (k && k.attributes && !k.attributes.nsfw) encontrado(an, "Kitsu", r => {
           const at = k.attributes, img = at.posterImage || {};
@@ -4611,8 +4657,7 @@ One Piece 1100/1155"></textarea>
     rej.innerHTML = '<p class="elegir-msg">Buscando…</p>';
     let lista = [];
     try {
-      const d = await consultaAniList(`query ($s: String) { Page(perPage: 12) { media(search: $s, type: ANIME, isAdult: false) { ${CAMPOS_AL} ${CAMPOS_TITULO} } } }`, { s: texto });
-      lista = (d && d.Page && d.Page.media) || [];
+      lista = await buscarCandidatosAniList(texto, 12);
     } catch (e) { rej.innerHTML = '<p class="elegir-msg">No se pudo buscar. Revisa la conexión y prueba otra vez.</p>'; return; }
     rej.innerHTML = "";
     if (!lista.length) { rej.innerHTML = '<p class="elegir-msg">No he encontrado nada. Prueba con otro nombre (en japonés o en inglés).</p>'; return; }
@@ -4662,7 +4707,7 @@ One Piece 1100/1155"></textarea>
   // ---------- 🔧 Revisión: arreglar portadas que no encajan (una vez) ----------
   // Mira qué anime se eligió para cada uno; si el título no se parece nada al tuyo, lo busca otra vez mejor.
   async function revisarPortadas() {
-    try { if (localStorage.getItem("mis-animes-revision-portadas") === "2") return; } catch (e) { return; }
+    try { if (localStorage.getItem("mis-animes-revision-portadas") === "3") return; } catch (e) { return; }
     if (!navigator.onLine || importandoDatos || !animes.length) return;
     const sospechosos = [];
     try {
@@ -4674,33 +4719,25 @@ One Piece 1100/1155"></textarea>
           b: Page(perPage: 50) { media(idMal_in: $mal, type: ANIME) { id idMal ${CAMPOS_TITULO} } } }`,
           { al: al.length ? al.map(a => a.anilistId) : [0], mal: mal.length ? mal.map(a => a.malId) : [0] });
         const vistosAL = (d.a && d.a.media) || [], vistosMAL = (d.b && d.b.media) || [];
-        al.forEach(a => { const m = vistosAL.find(x => x.id === a.anilistId); if (m && parecidoTitulo(a.nombre, titulosAL(m)) < 0.35) sospechosos.push(a); });
-        mal.forEach(a => { const m = vistosMAL.find(x => x.idMal === a.malId); if (m && parecidoTitulo(a.nombre, titulosAL(m)) < 0.35) sospechosos.push(a); });
+        al.forEach(a => { const m = vistosAL.find(x => x.id === a.anilistId); if (m && parecidoTitulo(a.nombre, titulosAL(m)) < 0.5) sospechosos.push(a); });
+        mal.forEach(a => { const m = vistosMAL.find(x => x.idMal === a.malId); if (m && parecidoTitulo(a.nombre, titulosAL(m)) < 0.5) sospechosos.push(a); });
       }
     } catch (e) { return; } // sin conexión o AniList ocupado: se intentará otro día
     // Y los que no se encontraron en ningún sitio (sin portada ni datos)
     animes.filter(a => !a.anilistId && !a.malId && !a.kitsuId && !a.imagen && a.buscado3).forEach(a => sospechosos.push(a));
     const arreglados = [];
-    for (let i = 0; i < sospechosos.length; i += 8) {
-      const grupo = sospechosos.slice(i, i + 8), variables = {};
-      grupo.forEach((a, j) => { variables["s" + j] = a.nombre; });
-      let d = null;
-      try {
-        d = await consultaAniList(`query (${grupo.map((_, j) => "$s" + j + ": String").join(", ")}) { ` +
-          grupo.map((_, j) => `a${j}: Page(perPage: 6) { media(search: $s${j}, type: ANIME, isAdult: false) { ${CAMPOS_AL} ${CAMPOS_TITULO} } }`).join(" ") + " }", variables);
-      } catch (e) { return; }
-      grupo.forEach((a, j) => {
-        const lista = (d && d["a" + j] && d["a" + j].media) || [];
-        const el = elegirMejor(a.nombre, lista.map(x => ({ titulos: titulosAL(x), popularidad: x.popularity, formato: x.format, m: x })), 0.5);
-        if (!el || el.m.id === a.anilistId) return;
-        const m = el.m, totalAntes = a.total;
-        a.anilistId = m.id; a.malId = m.idMal || null; a.kitsuId = null; a.imagen = "";
-        aplicarDatosAniList(a, m, []);
-        if (a.estado === "visto" && a.total && (!a.vistos || String(a.vistos) === String(totalAntes))) a.vistos = a.total;
-        arreglados.push(a.nombre);
-      });
+    for (const a of sospechosos) {
+      let lista;
+      try { lista = await buscarCandidatosAniList(a.nombre, 6); } catch (e) { return; } // sin conexión: otro día
+      const el = elegirMejor(a.nombre, lista.map(x => ({ titulos: titulosAL(x), popularidad: x.popularity, formato: x.format, m: x })), 0.5);
+      if (!el || el.m.id === a.anilistId) continue;
+      const m = el.m, totalAntes = a.total;
+      a.anilistId = m.id; a.malId = m.idMal || null; a.kitsuId = null; a.imagen = "";
+      aplicarDatosAniList(a, m, []);
+      if (a.estado === "visto" && a.total && (!a.vistos || String(a.vistos) === String(totalAntes))) a.vistos = a.total;
+      arreglados.push(a.nombre);
     }
-    try { localStorage.setItem("mis-animes-revision-portadas", "2"); } catch (e) {}
+    try { localStorage.setItem("mis-animes-revision-portadas", "3"); } catch (e) {}
     if (arreglados.length) {
       try { fotoDiversion(); } catch (e) {} // no cuenta como episodios vistos hoy
       guardar(); dibujar();
