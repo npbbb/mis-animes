@@ -2564,6 +2564,11 @@ One Piece 1100/1155"></textarea>
     }
   }
 
+  // Al abrir o refrescar la página, empieza arriba del todo (el navegador quería volver a donde estabas)
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+  window.scrollTo(0, 0);
+  addEventListener("pageshow", ev => { if (ev.persisted) window.scrollTo(0, 0); });
+
   // Redibuja sin mover la página
   function dibujarSinSaltar() {
     const y = window.scrollY;
@@ -4252,7 +4257,7 @@ One Piece 1100/1155"></textarea>
       largas.forEach((i, k) => { if (mask & (1 << k)) v[i] = /s$/i.test(v[i]) ? v[i].slice(0, -1) : v[i] + "s"; });
       res.add(v.join(" "));
     }
-    return [...res].filter(v => v.toLowerCase() !== nombre.toLowerCase()).slice(0, 7);
+    return [...res].filter(v => v.toLowerCase() !== nombre.toLowerCase()).slice(0, 3);
   }
   // Busca en AniList; si no sale nada, prueba variantes y después Kitsu (que entiende nombres «parecidos»)
   async function buscarCandidatosAniList(texto, cuantos = 8) {
@@ -4305,6 +4310,7 @@ One Piece 1100/1155"></textarea>
   // Comprueba al momento si un anime tiene continuación (al pasarlo a Viendo o Visto)
   async function revisarSecuela(anime) {
     if (!navigator.onLine || anime.estado === "dejado") return;
+    peticionesUrgentesAL++;
     try {
       let q, v;
       if (anime.anilistId) { q = `query ($i: Int) { Media(id: $i, type: ANIME) { ${CAMPOS_AL} } }`; v = { i: anime.anilistId }; }
@@ -4312,10 +4318,14 @@ One Piece 1100/1155"></textarea>
       else { q = `query ($s: String) { Media(search: $s, type: ANIME) { ${CAMPOS_AL} } }`; v = { s: anime.nombre }; anime.buscadoAL = true; }
       const d = await consultaAniList(q, v);
       if (!d || !d.Media) return;
-      anime.yaRevisado = false;          // el cartel ya sale en la lista: sin aviso flotante repetido
-      aplicarDatosAniList(anime, d.Media, []);
+      // Por si la lista se recargó mientras tanto, se busca el anime de verdad
+      const real = animes.includes(anime) ? anime : animes.find(a => (anime.anilistId && a.anilistId === anime.anilistId) || a.nombre.toLowerCase() === anime.nombre.toLowerCase());
+      if (!real) return;
+      real.yaRevisado = false;          // el cartel ya sale en la lista: sin aviso flotante repetido
+      aplicarDatosAniList(real, d.Media, []);
       guardar(); dibujarSinSaltar();
     } catch (e) { /* sin conexión o AniList ocupado: se mirará en la próxima actualización */ }
+    finally { peticionesUrgentesAL--; }
   }
 
   // Busca la siguiente temporada (secuela) en las relaciones de AniList
@@ -4421,6 +4431,7 @@ One Piece 1100/1155"></textarea>
   // AniList deja unas 30 búsquedas por minuto (cada anime cuenta como una).
   // Esta función mira cuántas quedan y, si se acaban, espera lo que AniList diga.
   let aniListLibreEn = 0;
+  let peticionesUrgentesAL = 0; // si hay alguna, la revisión en segundo plano espera
   async function consultaAniList(query, variables) {
     for (let intento = 0; intento < 6; intento++) {
       const falta = aniListLibreEn - Date.now();
@@ -4749,9 +4760,21 @@ One Piece 1100/1155"></textarea>
     // Y los que no se encontraron, o solo se encontraron en Kitsu
     animes.filter(a => !a.anilistId && !a.malId && (a.kitsuId || (!a.imagen && a.buscado3))).forEach(a => sospechosos.push([a, 0]));
     const arreglados = [];
+    // Recuerda qué animes ya revisó, por si cierras la página a medias
+    let hechos = []; try { hechos = JSON.parse(localStorage.getItem("mis-animes-revision-hechos")) || []; } catch (e) {}
+    const yaHecho = new Set(hechos);
+    const apuntarHecho = nombre => { hechos.push(nombre); try { localStorage.setItem("mis-animes-revision-hechos", JSON.stringify(hechos.slice(-3000))); } catch (e) {} };
+    const guardarArreglos = () => { if (!arreglados.length) return; try { fotoDiversion(); } catch (e) {} guardar(); dibujarSinSaltar(); };
+    let sinGuardar = 0;
     for (const [a, parecidoActual] of sospechosos) {
+      if (yaHecho.has(a.nombre.toLowerCase())) continue;
+      if (!animes.includes(a)) continue;
+      // Sin prisa: deja sitio a lo que pidas tú (temporadas nuevas, buscar animes…)
+      while (peticionesUrgentesAL > 0 || actualizando || importandoDatos) await espera(1500);
+      await espera(2500);
       let lista;
-      try { lista = await buscarCandidatosAniList(a.nombre, 6); } catch (e) { return; } // sin conexión: otro día
+      try { lista = await buscarCandidatosAniList(a.nombre, 6); } catch (e) { guardarArreglos(); return; } // sin conexión: sigue otro día donde lo dejó
+      apuntarHecho(a.nombre.toLowerCase());
       const el = elegirMejor(a.nombre, lista.map(x => ({ titulos: titulosAL(x), popularidad: x.popularity, formato: x.format, m: x })), 0.5);
       if (!el || (el.m.id && el.m.id === a.anilistId) || (!el.m.id && el.m.kitsuId === a.kitsuId)) continue;
       if (parecidoTitulo(a.nombre, titulosAL(el.m)) < Math.max(0.5, parecidoActual + 0.15)) continue; // no es claramente mejor
@@ -4761,11 +4784,13 @@ One Piece 1100/1155"></textarea>
       if (!m.id) delete a.anilistId;
       if (a.estado === "visto" && a.total && (!a.vistos || String(a.vistos) === String(totalAntes))) a.vistos = a.total;
       arreglados.push(a.nombre);
+      if (++sinGuardar >= 3) { sinGuardar = 0; guardarArreglos(); }
     }
     try { localStorage.setItem("mis-animes-revision-portadas", "5"); } catch (e) {}
+    try { localStorage.removeItem("mis-animes-revision-hechos"); } catch (e) {}
     if (arreglados.length) {
       try { fotoDiversion(); } catch (e) {} // no cuenta como episodios vistos hoy
-      guardar(); dibujar();
+      guardar(); dibujarSinSaltar();
       avisar(`🔧 He arreglado ${arreglados.length === 1 ? "la portada de " + arreglados[0] : arreglados.length + " portadas que no encajaban (" + arreglados.slice(0, 3).join(", ") + (arreglados.length > 3 ? "…" : "") + ")"}`, "ok");
     }
   }
