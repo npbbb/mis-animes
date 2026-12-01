@@ -1061,13 +1061,21 @@
   .duelo-pie { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 12.5px; color: #999; }
   .duelo-pie button { padding: 7px 14px; border-radius: 10px; border: 1px solid #2e2e3e; background: #15151d; color: #ddd; font: inherit; cursor: pointer; }
   .duelo-ranking { list-style: none; margin: 0; padding: 0; max-height: 52vh; overflow-y: auto; display: grid; gap: 6px; }
-  .duelo-ficha .duelo-ranking li { margin: 0; border-left: 0; padding: 6px 10px 6px 6px; gap: 10px; cursor: pointer; }
+  .duelo-ficha .duelo-ranking li { margin: 0; border-left: 0; padding: 6px 12px 6px 6px; gap: 10px; cursor: pointer; min-width: 0; }
+  .duelo-ficha .duelo-ranking { padding-right: 2px; }
   .duelo-ranking .pos { width: 28px; text-align: center; font-weight: 800; color: #888; font-size: 14px; }
   .duelo-ranking li:nth-child(1) .pos, .duelo-ranking li:nth-child(2) .pos, .duelo-ranking li:nth-child(3) .pos { font-size: 18px; }
   .duelo-ranking .mini { width: 30px; height: 40px; font-size: 13px; }
   .duelo-ranking .nom { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; font-size: 14px; }
   .duelo-ranking .pts { font-size: 12.5px; color: #c9b8ff; font-weight: 700; white-space: nowrap; }
-  .duelo-ranking .pts small { color: #888; font-weight: 400; margin-left: 4px; }
+  .duelo-ranking .pts { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .duelo-ranking .pts small { color: #888; font-weight: 400; font-size: 11px; }
+  .duelo-ranking .pts-carta { padding: 4px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap;
+    color: #c9b8ff; background: rgba(155,140,255,.12); border: 1px solid rgba(155,140,255,.3); }
+  .duelo-ranking li:nth-child(1) .pts-carta { color: #ffd43b; background: rgba(255,212,59,.12); border-color: rgba(255,212,59,.4); }
+  .duelo-ranking li:nth-child(2) .pts-carta { color: #dee2e6; background: rgba(222,226,230,.1); border-color: rgba(222,226,230,.35); }
+  .duelo-ranking li:nth-child(3) .pts-carta { color: #ffa94d; background: rgba(255,169,77,.12); border-color: rgba(255,169,77,.4); }
+  @media (max-width: 560px) { .duelo-ranking .pts-carta { font-size: 11px; padding: 3px 7px; } }
   .duelo-vacio { text-align: center; color: #aaa; padding: 30px 10px; line-height: 1.5; }
 
   /* Decoración de cada estación */
@@ -5759,8 +5767,10 @@ One Piece 1100/1155"></textarea>
       const li = document.createElement("li");
       const pos = document.createElement("span"); pos.className = "pos"; pos.textContent = ["🥇", "🥈", "🥉"][i] || i + 1;
       const nom = document.createElement("span"); nom.className = "nom"; nom.textContent = a.nombre;
-      const pts = document.createElement("span"); pts.className = "pts"; pts.textContent = numES(eloDe(a)) + " pts";
-      const sm = document.createElement("small"); sm.textContent = `${a.duelos} duelo${a.duelos === 1 ? "" : "s"}`; pts.appendChild(sm);
+      const pts = document.createElement("span"); pts.className = "pts";
+      const insignia = document.createElement("span"); insignia.className = "pts-carta"; insignia.textContent = `🏅 ${numES(eloDe(a))} pts · nº ${i + 1}`;
+      const sm = document.createElement("small"); sm.textContent = `${a.duelos} duelo${a.duelos === 1 ? "" : "s"}`;
+      pts.append(insignia, sm);
       li.append(pos, crearMini(a), nom, pts);
       li.title = "Ir a este anime";
       li.addEventListener("click", () => { cerrarDuelo(); irAlAnime(a); });
