@@ -973,6 +973,42 @@
   .anio-ficha .anio-extra li { display: block; border: 0; background: none; margin: 0; padding: 2px 0; }
   .anio-vacio { text-align: center; color: #aaa; font-size: 14px; padding: 18px 6px; line-height: 1.5; }
 
+  /* Contador de vida perdida y racha */
+  .extra-est { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+  @media (max-width: 560px) { .extra-est { grid-template-columns: minmax(0, 1fr); } }
+  .vida, .racha-caja { padding: 12px 14px; border-radius: 16px; background: #15151d; border: 1px solid #2a2a3a; }
+  .vida { background: linear-gradient(160deg, rgba(252,196,25,.10), rgba(21,21,29,1) 55%); border-color: rgba(252,196,25,.3); }
+  .racha-caja { background: linear-gradient(160deg, rgba(255,107,53,.14), rgba(21,21,29,1) 55%); border-color: rgba(255,120,60,.3); }
+  .vida-tit { font-size: 12.5px; font-weight: 700; color: #ddd; text-transform: uppercase; letter-spacing: .05em; }
+  .vida-reloj { display: flex; gap: 6px; margin: 10px 0 8px; }
+  .vida-reloj > div { flex: 1; text-align: center; padding: 6px 2px 4px; border-radius: 10px; background: #0c0c12; border: 1px solid #2a2a3a; }
+  .vida-reloj b { display: block; font-size: 24px; font-weight: 800; color: #fcc419; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .vida-reloj span { font-size: 10.5px; color: #888; }
+  .vida-equiv { min-height: 20px; font-size: 13px; color: #ccc; text-align: center; transition: opacity .35s; }
+  .vida-equiv b { color: #fff; }
+  .racha-num { display: flex; align-items: baseline; gap: 6px; margin: 8px 0 8px; }
+  .racha-num b { font-size: 34px; font-weight: 900; line-height: 1; color: #ff922b; text-shadow: 0 0 14px rgba(255,146,43,.45); }
+  .racha-num span { font-size: 13px; color: #ccc; }
+  .racha-caja.apagada .racha-num b { color: #666; text-shadow: none; }
+  .racha-semana { display: flex; gap: 4px; }
+  .racha-semana div { flex: 1; text-align: center; font-size: 10px; color: #777; }
+  .racha-semana i { display: block; height: 22px; margin-bottom: 2px; border-radius: 6px; background: #22222e; font-style: normal; font-size: 13px; line-height: 22px; }
+  .racha-semana .si i { background: linear-gradient(180deg, #ff922b, #e8590c); }
+  .racha-semana .hoy { color: #fff; font-weight: 700; }
+  .racha-semana .hoy:not(.si) i { border: 1px dashed #ff922b; background: transparent; }
+  .racha-pie { margin-top: 8px; font-size: 12px; color: #aaa; }
+  .chapa-racha {
+    position: absolute; right: 46px; bottom: -10px; height: 26px; padding: 0 8px 0 6px; cursor: pointer;
+    display: flex; align-items: center; gap: 2px; border-radius: 13px; font: inherit; line-height: 1; font-size: 13px;
+    border: 1px solid rgba(255,146,43,.6); background: linear-gradient(160deg, #3a2414, #121218); color: #ffb26b;
+    box-shadow: 0 4px 12px -4px rgba(0,0,0,.9);
+  }
+  .chapa-racha[hidden] { display: none; }
+  .chapa-racha b { font-weight: 800; }
+  .chapa-racha.peligro { filter: grayscale(.85); opacity: .8; border-style: dashed; }
+  .chapa-racha.brilla { animation: chapaBrilla 1.2s ease-in-out 3; }
+  @media (max-width: 420px) { .chapa-racha { right: 40px; bottom: -8px; height: 24px; font-size: 12px; } }
+
   /* Banda de «Sin conexión» */
   .sin-conexion {
     position: sticky; top: 0; z-index: 13; margin: 0 0 10px; padding: 8px 14px; text-align: center;
@@ -1044,6 +1080,7 @@
     <div class="portada-caja">
       <img class="portada" alt="Imagen de portada" src="img/portada.webp">
       <!-- Cuadradito de logros: al pulsarlo se abren todos -->
+      <button type="button" class="chapa-racha" id="chapaRacha" hidden title="Tu racha">🔥<b id="chapaRachaNum">0</b></button>
       <button type="button" class="chapa-logros" id="abrirLogros" title="Tus logros" aria-label="Ver tus logros">
         <span class="trofeo">🏆</span><small id="logrosResumen">0/0</small>
         <span class="chapa-barra"><span id="logrosBarra"></span></span>
@@ -1184,6 +1221,23 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
           <div class="valor" id="estTerminados">0</div>
           <div class="etq">terminados</div>
+        </div>
+      </div>
+      <div class="extra-est">
+        <div class="vida" id="vidaPerdida" title="Calculado a 24 minutos por episodio">
+          <div class="vida-tit">⏳ Contador de vida perdida</div>
+          <div class="vida-reloj">
+            <div><b id="vidaDias">0</b><span>días</span></div>
+            <div><b id="vidaHoras">00</b><span>horas</span></div>
+            <div><b id="vidaMin">00</b><span>min</span></div>
+          </div>
+          <div class="vida-equiv" id="vidaEquiv"></div>
+        </div>
+        <div class="racha-caja" id="rachaCaja">
+          <div class="vida-tit">🔥 Racha</div>
+          <div class="racha-num"><b id="rachaNum">0</b><span id="rachaTxt">días seguidos</span></div>
+          <div class="racha-semana" id="rachaSemana"></div>
+          <div class="racha-pie" id="rachaPie"></div>
         </div>
       </div>
       <p class="top-titulo">Tu top 3</p>
@@ -1639,7 +1693,7 @@ One Piece 1100/1155"></textarea>
   try { animes = limpiarLista(JSON.parse(localStorage.getItem(CLAVE))); } catch (e) { animes = []; }
 
   function guardar() {
-    try { diversionTrasGuardar(); resumenAnioBoton(); } catch (e) { console.warn(e); } // confeti, registro de episodios y logros
+    try { diversionTrasGuardar(); resumenAnioBoton(); pintarRacha(); } catch (e) { console.warn(e); } // confeti, registro de episodios y logros
     try { localStorage.setItem(CLAVE, JSON.stringify(animes)); } catch (e) {}
     try { localStorage.setItem("mis-animes-version", String(Date.now())); } catch (e) {}
     try { textoUltimaCopia(); } catch (e) {}
@@ -1899,6 +1953,8 @@ One Piece 1100/1155"></textarea>
       document.getElementById("estTiempoEtq").textContent = "viendo anime";
     }
 
+    pintarVidaPerdida(episodios);
+
     const conNota = animes.filter(a => a.nota !== "" && a.nota !== undefined && a.nota !== null && !isNaN(parseFloat(a.nota)));
     const media = conNota.length ? conNota.reduce((s, a) => s + parseFloat(a.nota), 0) / conNota.length : null;
     document.getElementById("estNota").textContent = media === null ? "–" : numES(media, 1);
@@ -1925,6 +1981,52 @@ One Piece 1100/1155"></textarea>
       ol.appendChild(li);
     });
   }
+
+  // ---- ⏳ Contador de vida perdida ----
+  let vidaEquivs = [], vidaEquivI = 0, vidaMinAntes = null, vidaAnim = 0;
+  function pintarVidaPerdida(episodios) {
+    const minutos = episodios * MIN_POR_EPISODIO;
+    const poner = m => {
+      m = Math.round(m);
+      document.getElementById("vidaDias").textContent = numES(Math.floor(m / 1440));
+      document.getElementById("vidaHoras").textContent = String(Math.floor(m % 1440 / 60)).padStart(2, "0");
+      document.getElementById("vidaMin").textContent = String(m % 60).padStart(2, "0");
+    };
+    // Si sube (por ejemplo con un +1), los números corren hasta el nuevo valor
+    const desde = vidaMinAntes;
+    vidaMinAntes = minutos;
+    cancelAnimationFrame(vidaAnim);
+    if (desde == null || desde === minutos || matchMedia("(prefers-reduced-motion: reduce)").matches) poner(minutos);
+    else {
+      const t0 = performance.now();
+      const paso = t => { const k = Math.min(1, (t - t0) / 900); poner(desde + (minutos - desde) * (1 - Math.pow(1 - k, 3))); if (k < 1) vidaAnim = requestAnimationFrame(paso); };
+      vidaAnim = requestAnimationFrame(paso);
+    }
+    const h = minutos / 60;
+    vidaEquivs = [
+      [h / 14, "vuelos de Madrid a Tokio", "✈️"],
+      [h / 8, "noches durmiendo", "😴"],
+      [h / 2, "películas de 2 horas", "🎬"],
+      [h / 1.53, "vueltas a la Tierra en la Estación Espacial", "🛰️"],
+      [h * 60 / 3.5, "veces tu canción favorita", "🎵"],
+      [h / 120, "viajes andando de Madrid a Barcelona", "🚶"],
+      [h / 0.25, "fideos instantáneos preparados", "🍜"]
+    ].filter(([n]) => n >= 1);
+    if (!h) vidaEquivs = [];
+    mostrarEquiv();
+  }
+  function mostrarEquiv() {
+    const el = document.getElementById("vidaEquiv"); if (!el) return;
+    if (!vidaEquivs.length) { el.textContent = "Mira tu primer episodio y empieza la cuenta 👀"; return; }
+    const [n, txt, ic] = vidaEquivs[vidaEquivI % vidaEquivs.length];
+    el.textContent = ""; el.append("= ", Object.assign(document.createElement("b"), { textContent: numES(n, n < 10 && n % 1 ? 1 : 0) }), ` ${txt} ${ic}`);
+  }
+  setInterval(() => {
+    const el = document.getElementById("vidaEquiv");
+    if (!el || vidaEquivs.length < 2 || document.hidden) return;
+    el.style.opacity = 0;
+    setTimeout(() => { vidaEquivI++; mostrarEquiv(); el.style.opacity = 1; }, 350);
+  }, 4500);
 
   // Abrir / cerrar las estadísticas (se recuerda)
   const secEst = document.getElementById("estadisticas");
@@ -4700,6 +4802,49 @@ One Piece 1100/1155"></textarea>
     });
   }
   const estrellasDe = l => "⭐".repeat(l.nivel);
+  // ---------- 🔥 Racha ----------
+  const DIAS_CORTOS = ["D", "L", "M", "X", "J", "V", "S"];
+  let rachaAntes = null;
+  function pintarRacha() {
+    const n = rachaActual(), hoyF = fechaLocal(), hoyHecho = !!registro[hoyF], record = rachaMaxima();
+    const caja = document.getElementById("rachaCaja");
+    document.getElementById("rachaNum").textContent = numES(n);
+    document.getElementById("rachaTxt").textContent = n === 1 ? "día seguido" : "días seguidos";
+    caja.classList.toggle("apagada", n === 0);
+    const sem = document.getElementById("rachaSemana"); sem.innerHTML = "";
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const f = fechaLocal(d), div = document.createElement("div");
+      div.className = (registro[f] ? "si" : "") + (i === 0 ? " hoy" : "");
+      div.title = registro[f] ? `${registro[f]} episodio${registro[f] === 1 ? "" : "s"}` : "Sin episodios";
+      const ic = document.createElement("i"); ic.textContent = registro[f] ? "🔥" : "";
+      div.append(ic, i === 0 ? "Hoy" : DIAS_CORTOS[d.getDay()]);
+      sem.appendChild(div);
+    }
+    document.getElementById("rachaPie").textContent =
+      n === 0 ? "Usa el +1 para empezar una racha." :
+      !hoyHecho ? `¡Mira un episodio hoy para no perderla! · Récord: ${numES(record)}` :
+      `Récord: ${numES(record)} día${record === 1 ? "" : "s"}`;
+    // Llamita en la foto
+    const chip = document.getElementById("chapaRacha");
+    chip.hidden = n === 0;
+    document.getElementById("chapaRachaNum").textContent = n;
+    chip.classList.toggle("peligro", n > 0 && !hoyHecho);
+    chip.title = hoyHecho ? `Racha: ${n} día${n === 1 ? "" : "s"} seguido${n === 1 ? "" : "s"}` : `Racha de ${n} día${n === 1 ? "" : "s"}: ¡mira un episodio hoy para no perderla!`;
+    // Si la racha acaba de subir, la llamita brilla y te avisa
+    if (rachaAntes != null && n > rachaAntes && hoyHecho) {
+      chip.classList.remove("brilla"); void chip.offsetWidth; chip.classList.add("brilla");
+      if (n >= 2) setTimeout(() => {
+        if (!document.querySelector(".aviso-flotante")) avisar(`🔥 ¡Racha de ${n} días seguidos! Vuelve mañana para mantenerla.`, "ok");
+      }, 1800);
+    }
+    rachaAntes = n;
+  }
+  document.getElementById("chapaRacha").addEventListener("click", () => {
+    const est = document.getElementById("estadisticas");
+    if (!est.classList.contains("abierto")) document.getElementById("estCabeza").click();
+    document.getElementById("rachaCaja").scrollIntoView({ behavior: "smooth", block: "center" });
+  });
   const CLAVE_LOGROS = "mis-animes-logros-niveles";
   function revisarLogros() {
     const lista = listaLogros(datosLogros());
@@ -4765,6 +4910,8 @@ One Piece 1100/1155"></textarea>
 
   fotoDiversion();
   revisarLogros();
+  pintarRacha();
+  setInterval(() => { if (!document.hidden) pintarRacha(); }, 10 * 60 * 1000); // por si pasa la medianoche con la página abierta
 
   // ---------- 🎂 Cumpleaños del anime y 🎁 Tu año en anime ----------
   const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
