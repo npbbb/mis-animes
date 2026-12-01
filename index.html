@@ -5664,7 +5664,8 @@ One Piece 1100/1155"></textarea>
     par.append(cartaDuelo(dueloPar[0], 0), vs, cartaDuelo(dueloPar[1], 1));
     const pie = document.createElement("div"); pie.className = "duelo-pie";
     const cuenta = document.createElement("span");
-    cuenta.textContent = dueloHechos ? `Llevas ${dueloHechos} duelo${dueloHechos === 1 ? "" : "s"} · cuantos más hagas, mejor ranking` : "Pulsa el que más te guste";
+    const total = duelosTotales();
+    cuenta.textContent = total ? `⚔️ ${numES(total)} duelo${total === 1 ? "" : "s"} en total · cuantos más, mejor ranking` : "Pulsa el que más te guste";
     const saltar = document.createElement("button"); saltar.type = "button"; saltar.textContent = "No sé, otro par ↻";
     saltar.addEventListener("click", () => { if (dueloOcupado) return; dueloPar = elegirPar(); pintarDuelo(); });
     pie.append(cuenta, saltar);
@@ -5696,7 +5697,8 @@ One Piece 1100/1155"></textarea>
       c.appendChild(p); return;
     }
     const q = document.createElement("p"); q.className = "duelo-pregunta";
-    q.textContent = `Tu ranking según ${numES(lista.reduce((s, a) => s + a.duelos, 0) / 2)} duelos`;
+    const total = duelosTotales();
+    q.textContent = `Tu ranking según ${numES(total)} duelo${total === 1 ? "" : "s"}`;
     const ol = document.createElement("ol"); ol.className = "duelo-ranking";
     lista.forEach((a, i) => {
       const li = document.createElement("li");
@@ -5711,12 +5713,15 @@ One Piece 1100/1155"></textarea>
     });
     c.append(q, ol);
   }
+  // Duelos hechos en total (cada duelo suma 1 a cada uno de los dos animes; se guarda con tu lista)
+  function duelosTotales() { return Math.round(animes.reduce((s, a) => s + (a.duelos || 0), 0) / 2); }
   function resumenDuelo() {
     const el = document.getElementById("dueloResumen"); if (!el) return;
     const con = animes.filter(a => a.duelos);
     if (!con.length) { el.textContent = "Elige tu favorito de dos en dos"; return; }
     const top = con.sort((a, b) => eloDe(b) - eloDe(a))[0];
-    el.textContent = `Tu nº 1: ${top.nombre}`;
+    const total = duelosTotales();
+    el.textContent = `Tu nº 1: ${top.nombre} · ${numES(total)} duelo${total === 1 ? "" : "s"}`;
   }
   function abrirDuelo() { dueloVista = "jugar"; dueloHechos = 0; dueloPar = null; pintarDuelo(); document.getElementById("fondoDuelo").classList.add("visible"); }
   function cerrarDuelo() { document.getElementById("fondoDuelo").classList.remove("visible"); dibujar(); }
