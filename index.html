@@ -1065,6 +1065,71 @@
   .duelo-ranking .pts small { color: #888; font-weight: 400; margin-left: 4px; }
   .duelo-vacio { text-align: center; color: #aaa; padding: 30px 10px; line-height: 1.5; }
 
+  /* Decoración de cada estación */
+  .lienzo-estacion { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+  /* Extras: interruptores */
+  .extras-sec { flex-wrap: wrap; }
+  .extras-opciones { display: grid; gap: 8px; width: 100%; margin-top: 10px; }
+  .interruptor { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 14px; cursor: pointer;
+    background: #15151d; border: 1px solid #2a2a3a; color: inherit; font: inherit; text-align: left; }
+  .interruptor .sw-txt { flex: 1; min-width: 0; }
+  .interruptor b { display: block; font-size: 14px; color: #fff; }
+  .interruptor small { font-size: 12px; color: #999; }
+  .sw-bola { position: relative; width: 42px; height: 24px; border-radius: 12px; background: #3a3a4c; flex-shrink: 0; transition: background .2s; }
+  .sw-bola::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .interruptor[aria-checked="true"] .sw-bola { background: #7c6cf0; }
+  .interruptor[aria-checked="true"] .sw-bola::after { transform: translateX(18px); }
+  /* Mascota: Mikan, el gato */
+  .mascota { position: fixed; left: 0; bottom: 8px; z-index: 9; transform: translateX(var(--x, 12px)); will-change: transform; }
+  .mascota[hidden] { display: none; }
+  .mascota-cuerpo { width: 80px; height: 80px; padding: 0; border: 0; background: none; cursor: pointer; display: block; -webkit-tap-highlight-color: transparent; }
+  .mascota-cuerpo svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); transition: transform .15s; }
+  .mascota-cuerpo .frente .cola { transform-box: view-box; transform-origin: 58px 76px; animation: gatoColaFrente 2.2s ease-in-out infinite; }
+  .mascota-cuerpo .oreja-i { transform-box: view-box; transform-origin: 26px 20px; animation: gatoOreja 7s ease-in-out infinite; }
+  .mascota-cuerpo .frente .cabeza { transform-box: view-box; transform-origin: 42px 50px; animation: gatoCabeza 6s ease-in-out infinite; }
+  .mascota-cuerpo .cascabel { transform-box: fill-box; transform-origin: 50% 0; }
+  .m-feliz .cascabel, .m-fiesta .cascabel { animation: gatoCascabel .3s ease-in-out infinite; }
+  .m-triste .oreja-i { animation: none; transform: rotate(-22deg); }
+  .m-triste .oreja-d { transform-box: view-box; transform-origin: 58px 20px; transform: rotate(22deg); }
+  .m-triste .frente .cabeza { animation: none; transform: translateY(2px) rotate(-4deg); }
+  .m-dormido .frente .cabeza { animation: none; transform: translateY(3px) rotate(6deg); }
+  @keyframes gatoColaFrente { 50% { transform: rotate(-10deg); } }
+  @keyframes gatoOreja { 0%, 90%, 100% { transform: none; } 93% { transform: rotate(-14deg); } 96% { transform: rotate(4deg); } }
+  @keyframes gatoCabeza { 0%, 40%, 100% { transform: none; } 50%, 70% { transform: rotate(-5deg); } }
+  @keyframes gatoCascabel { 50% { transform: rotate(14deg); } }
+  .mascota-cuerpo .gato { transform-origin: 42px 80px; animation: gatoRespira 2.8s ease-in-out infinite; }
+  .mascota-cuerpo .ojo { transform-box: fill-box; transform-origin: center; animation: mochiParpadea 4.5s infinite; }
+  .mascota-cuerpo .ojos-feliz, .mascota-cuerpo .ojos-dormido, .mascota-cuerpo .ojos-triste,
+  .mascota-cuerpo .boca-feliz, .mascota-cuerpo .boca-dormido, .mascota-cuerpo .boca-triste, .mascota-cuerpo .zzz { display: none; }
+  .m-feliz .ojos-normal, .m-fiesta .ojos-normal, .m-dormido .ojos-normal, .m-triste .ojos-normal,
+  .m-feliz .boca-normal, .m-fiesta .boca-normal, .m-dormido .boca-normal, .m-triste .boca-normal { display: none; }
+  .m-feliz .ojos-feliz, .m-fiesta .ojos-feliz, .m-feliz .boca-feliz, .m-fiesta .boca-feliz,
+  .m-dormido .ojos-dormido, .m-dormido .boca-dormido, .m-dormido .zzz, .m-triste .ojos-triste, .m-triste .boca-triste { display: inline; }
+  /* Durmiendo: tumbado */
+  .m-dormido .gato { animation: gatoRespira 4s ease-in-out infinite; }
+  .m-dormido .cola { animation-duration: 5s; }
+  .m-dormido .zzz { animation: mochiZzz 2.4s ease-in-out infinite; }
+  .m-triste .gato { animation: none; }
+  .m-triste .cola { animation: none; }
+  .m-feliz .cola, .m-fiesta .cola { animation-duration: .5s; }
+  @keyframes gatoRespira { 50% { transform: translateY(-1px) scaleY(1.02); } }
+  @keyframes mochiParpadea { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+  @keyframes mochiZzz { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+  .mascota-bocadillo { position: absolute; left: 10px; bottom: 84px; width: max-content; max-width: 230px; padding: 9px 12px; border-radius: 14px 14px 14px 4px;
+    background: #fff; color: #1f1f2b; font-size: 13.5px; line-height: 1.35; font-weight: 600; box-shadow: 0 8px 22px -8px rgba(0,0,0,.9);
+    opacity: 0; transform: translateY(6px) scale(.95); transform-origin: bottom left; transition: opacity .2s, transform .2s; pointer-events: none; }
+  .mascota.a-la-derecha .mascota-bocadillo { left: auto; right: 10px; border-radius: 14px 14px 4px 14px; transform-origin: bottom right; }
+  .mascota-bocadillo.visible { opacity: 1; transform: none; }
+  @media (max-width: 700px) {
+    .mascota { bottom: 4px; }
+    .mascota-cuerpo { width: 64px; height: 64px; }
+    .mascota-bocadillo { bottom: 66px; max-width: 200px; font-size: 13px; }
+    body:has(.mascota:not([hidden])) .contenedor { padding-bottom: 80px; }
+    .mascota { transition: bottom .25s; }
+    body:has(.aviso-flotante.visible) .mascota { bottom: 96px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .mascota-cuerpo .gato, .mascota-cuerpo .ojo, .mascota-cuerpo .zzz, .mascota-cuerpo .cola, .mascota-cuerpo .pata, .mascota-cuerpo .cabeza, .mascota-cuerpo .oreja-i, .mascota-cuerpo .cascabel { animation: none !important; } }
+
   /* Banda de «Sin conexión» */
   .sin-conexion {
     position: sticky; top: 0; z-index: 13; margin: 0 0 10px; padding: 8px 14px; text-align: center;
@@ -1122,6 +1187,7 @@
 </head>
 <body>
 <div class="fondo-imagen"></div>
+<canvas class="lienzo-estacion" id="lienzoEstacion" hidden aria-hidden="true"></canvas>
 <!-- Pantallas anchas: Calendario a la izquierda y Noticias a la derecha (en móvil siguen abajo, con pestañas) -->
 <aside class="estadisticas lado lado-izq" id="ladoCalendario" hidden aria-label="Calendario">
   <div class="lado-cabeza"><h3>📅 Calendario</h3><p>Cuándo salen tus episodios</p></div>
@@ -1343,6 +1409,21 @@
       <input type="file" id="archivoCopia" accept=".json,.txt,.csv,.tsv,.xml,application/json,text/plain,text/csv,text/xml" hidden>
     </div>
   </section>
+  <!-- Extras: mascota y decoración -->
+  <section class="copia extras-sec">
+    <div class="copia-tx">
+      <h3>✨ Extras</h3>
+      <p>Cosas para darle vidilla a la página. Puedes quitarlas cuando quieras.</p>
+    </div>
+    <div class="extras-opciones">
+      <button type="button" class="interruptor" id="swMascota" role="switch" aria-checked="true">
+        <span class="sw-txt"><b>🐱 Mikan, tu gato</b><small>Reacciona cuando ves episodios</small></span><span class="sw-bola"></span>
+      </button>
+      <button type="button" class="interruptor" id="swEstacion" role="switch" aria-checked="true">
+        <span class="sw-txt"><b id="swEstacionTit">❄️ Decoración de invierno</b><small id="swEstacionSub">Cambia sola con cada estación</small></span><span class="sw-bola"></span>
+      </button>
+    </div>
+  </section>
   <!-- Firma -->
   <footer class="firma" aria-label="Hecho por npb">
     <span class="firma-sub">hecho por</span>
@@ -1500,6 +1581,72 @@ One Piece 1100/1155"></textarea>
   </div>
 </div>
 <canvas class="lienzo-confeti" id="lienzoConfeti" hidden></canvas>
+<!-- Mascota: Mikan, el gato naranja -->
+<div class="mascota" id="mascota" hidden>
+  <div class="mascota-bocadillo" id="mascotaBocadillo" role="status" aria-live="polite"></div>
+  <div class="mascota-salto" id="mascotaSalto">
+  <button type="button" class="mascota-cuerpo m-normal" id="mascotaCuerpo" aria-label="Mikan, tu gato. Púlsalo para que te diga algo">
+    <svg class="gato-svg" viewBox="0 0 84 84" aria-hidden="true">
+      <defs>
+        <radialGradient id="gPelo" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#ffb05c"/><stop offset=".6" stop-color="#ff8a1f"/><stop offset="1" stop-color="#e8590c"/></radialGradient>
+        <radialGradient id="gCrema" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#fffaf2"/><stop offset="1" stop-color="#ffd8a8"/></radialGradient>
+        <radialGradient id="gOro" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff3bf"/><stop offset=".5" stop-color="#fcc419"/><stop offset="1" stop-color="#e67700"/></radialGradient>
+        <radialGradient id="gIris" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#d8f5a2"/><stop offset=".7" stop-color="#69db7c"/><stop offset="1" stop-color="#2b8a3e"/></radialGradient>
+      </defs>
+      <ellipse class="sombra" cx="42" cy="81" rx="24" ry="3.2" fill="rgba(0,0,0,.45)"/>
+      <!-- ===== De frente, sentado ===== -->
+      <g class="frente gato">
+        <g class="cola">
+          <path d="M56 76c14 1 20-8 18-18-1-6-6-9-9-7" fill="none" stroke="#2a1a10" stroke-width="10" stroke-linecap="round"/>
+          <path d="M56 76c14 1 20-8 18-18-1-6-6-9-9-7" fill="none" stroke="url(#gPelo)" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M70 70l3-3M73 61l3-1M68 53l2 2" stroke="#c2410c" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <path d="M24 80c-4-15 0-30 18-32 18 2 22 17 18 32z" fill="url(#gPelo)" stroke="#2a1a10" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M27 58q4 3 3 8M57 58q-4 3-3 8M25 68q4 2 4 6M59 68q-4 2-4 6" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linecap="round"/>
+        <ellipse cx="42" cy="66" rx="9.5" ry="12" fill="url(#gCrema)"/>
+        <path d="M33 62c-1 6-1 12 0 17M51 62c1 6 1 12 0 17" fill="none" stroke="#2a1a10" stroke-width="2.4" stroke-linecap="round"/>
+        <ellipse cx="35.5" cy="79" rx="5.5" ry="3.6" fill="url(#gCrema)" stroke="#2a1a10" stroke-width="2.4"/>
+        <ellipse cx="48.5" cy="79" rx="5.5" ry="3.6" fill="url(#gCrema)" stroke="#2a1a10" stroke-width="2.4"/>
+        <path d="M34 77.5v2.5M37 77.5v2.5M47 77.5v2.5M50 77.5v2.5" stroke="#2a1a10" stroke-width="1.2" stroke-linecap="round"/>
+        <g class="cabeza">
+          <g class="oreja-i"><path d="M17 24 18 3l16 12z" fill="url(#gPelo)" stroke="#2a1a10" stroke-width="3" stroke-linejoin="round"/><path d="M21 18l.6-9 7.5 5.6z" fill="#ffa8c5"/></g>
+          <g class="oreja-d"><path d="M67 24 66 3 50 15z" fill="url(#gPelo)" stroke="#2a1a10" stroke-width="3" stroke-linejoin="round"/><path d="M63 18l-.6-9-7.5 5.6z" fill="#ffa8c5"/></g>
+          <path d="M42 12c15 0 26 8 26 21 0 4-1 7-3 9l4 2-6 1c-5 5-13 7-21 7s-16-2-21-7l-6-1 4-2c-2-2-3-5-3-9 0-13 11-21 26-21z" fill="url(#gPelo)" stroke="#2a1a10" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M36 14.5l2 6M42 13.5v7M48 14.5l-2 6" stroke="#c2410c" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M17 31h5M17 35h4.5M67 31h-5M67 35h-4.5" stroke="#c2410c" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="42" cy="41" rx="10" ry="6.5" fill="url(#gCrema)"/>
+          <ellipse cx="26" cy="40" rx="4" ry="2.3" fill="#ff8787" opacity=".55"/><ellipse cx="58" cy="40" rx="4" ry="2.3" fill="#ff8787" opacity=".55"/>
+          <g class="ojos-normal">
+            <ellipse cx="32.5" cy="31" rx="6.2" ry="7.2" fill="#fff" stroke="#2a1a10" stroke-width="2.4"/><ellipse cx="51.5" cy="31" rx="6.2" ry="7.2" fill="#fff" stroke="#2a1a10" stroke-width="2.4"/>
+            <g class="ojo"><ellipse cx="33.5" cy="32" rx="4.4" ry="5.4" fill="url(#gIris)"/><ellipse cx="33.7" cy="32.3" rx="2" ry="4" fill="#1b1b24"/><circle cx="35" cy="29.6" r="1.6" fill="#fff"/><circle cx="32" cy="34.5" r=".7" fill="#fff"/></g>
+            <g class="ojo"><ellipse cx="50.5" cy="32" rx="4.4" ry="5.4" fill="url(#gIris)"/><ellipse cx="50.3" cy="32.3" rx="2" ry="4" fill="#1b1b24"/><circle cx="52" cy="29.6" r="1.6" fill="#fff"/><circle cx="49" cy="34.5" r=".7" fill="#fff"/></g>
+          </g>
+          <g class="ojos-feliz" fill="none" stroke="#2a1a10" stroke-width="3" stroke-linecap="round"><path d="M27 33q5.5-7 11 0"/><path d="M46 33q5.5-7 11 0"/></g>
+          <g class="ojos-dormido" fill="none" stroke="#2a1a10" stroke-width="2.6" stroke-linecap="round"><path d="M27 31q5.5 5 11 0"/><path d="M46 31q5.5 5 11 0"/></g>
+          <g class="ojos-triste">
+            <ellipse cx="32.5" cy="32" rx="5.6" ry="6.4" fill="#fff" stroke="#2a1a10" stroke-width="2.4"/><ellipse cx="51.5" cy="32" rx="5.6" ry="6.4" fill="#fff" stroke="#2a1a10" stroke-width="2.4"/>
+            <ellipse cx="33" cy="34" rx="3.6" ry="4.2" fill="url(#gIris)"/><ellipse cx="51" cy="34" rx="3.6" ry="4.2" fill="url(#gIris)"/>
+            <ellipse cx="33" cy="34.3" rx="1.6" ry="3" fill="#1b1b24"/><ellipse cx="51" cy="34.3" rx="1.6" ry="3" fill="#1b1b24"/>
+            <path d="M26 26.5l9-3.5M58 26.5l-9-3.5" stroke="#2a1a10" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M28 39q1 3 0 5" stroke="#74c0fc" stroke-width="2" stroke-linecap="round" fill="none"/>
+          </g>
+          <path d="M39.5 38.5h5l-2.5 3z" fill="#ff6b8b" stroke="#2a1a10" stroke-width="1.2" stroke-linejoin="round"/>
+          <path class="boca-normal" d="M42 41.5v1.5M38.5 43.5q1.8 2 3.5 0q1.7 2 3.5 0" fill="none" stroke="#2a1a10" stroke-width="1.7" stroke-linecap="round"/>
+          <path class="boca-feliz" d="M38 42.5h8q0 6-4 6t-4-6z" fill="#ff6b8b" stroke="#2a1a10" stroke-width="1.7" stroke-linejoin="round"/>
+          <ellipse class="boca-dormido" cx="42" cy="44.5" rx="1.6" ry="1.9" fill="#2a1a10"/>
+          <path class="boca-triste" d="M38.5 46q3.5-3.5 7 0" fill="none" stroke="#2a1a10" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M31 40l-12-2M31 43l-12 2M53 40l12-2M53 43l12 2" stroke="#2a1a10" stroke-width="1.1" stroke-linecap="round" opacity=".75"/>
+        </g>
+        <path d="M27 50q15 7 30 0" fill="none" stroke="#2a1a10" stroke-width="6.5" stroke-linecap="round"/>
+        <path d="M27 50q15 7 30 0" fill="none" stroke="#e03131" stroke-width="3.8" stroke-linecap="round"/>
+        <g class="cascabel"><circle cx="42" cy="57.5" r="4.6" fill="url(#gOro)" stroke="#2a1a10" stroke-width="2"/><path d="M39 58.5h6M42 58.5v3" stroke="#2a1a10" stroke-width="1.3" stroke-linecap="round"/><circle cx="40.5" cy="56" r="1" fill="#fff" opacity=".9"/></g>
+      </g>
+      <g class="zzz" fill="#e5dbff" stroke="#2a1a10" stroke-width=".6" font-weight="800" font-family="system-ui,sans-serif"><text x="68" y="20" font-size="10">z</text><text x="75" y="12" font-size="8">z</text></g>
+    </svg>
+  </button>
+  </div>
+</div>
+
 
 <!-- Barra de acciones cuando seleccionas varios -->
 <div class="barra-seleccion" id="barraSeleccion">
@@ -4854,12 +5001,18 @@ One Piece 1100/1155"></textarea>
     });
     // Si cambian muchos a la vez (importar una lista, sincronizar…), no es algo que hayas visto ahora
     if (cambios.length && cambios.length <= 3) {
-      let terminados = 0;
+      let terminados = 0, subidos = 0, dejados = 0, ultimoTerminado = null;
       cambios.forEach(({ a, antes, ahora }) => {
-        if (antes && ahora.vistos > antes.vistos && ahora.vistos - antes.vistos <= 30) apuntarEpisodios(ahora.vistos - antes.vistos);
-        if (antes && antes.estado !== "visto" && ahora.estado === "visto") terminados++;
+        if (antes && ahora.vistos > antes.vistos && ahora.vistos - antes.vistos <= 30) { apuntarEpisodios(ahora.vistos - antes.vistos); subidos++; }
+        if (antes && antes.estado !== "visto" && ahora.estado === "visto") { terminados++; ultimoTerminado = a; }
+        if (antes && antes.estado !== "dejado" && ahora.estado === "dejado") dejados++;
       });
       if (terminados) lanzarConfeti();
+      try {
+        if (terminados) mochiReacciona("fiesta", `¡Terminaste ${ultimoTerminado.nombre}! 🎉`);
+        else if (subidos) mochiReacciona("feliz");
+        else if (dejados) mochiReacciona("triste");
+      } catch (e) {}
     }
     fotoDiversion();
     setTimeout(revisarLogros, 400);
@@ -5027,6 +5180,7 @@ One Piece 1100/1155"></textarea>
     avisar(`🏆 ¡Logro! ${l.icono} ${l.nombre}${nivelTxt}` + (nuevos.length > 1 ? ` (y ${nuevos.length - 1} más)` : ""), "ok",
       { texto: "Ver", accion: abrirLogros });
     lanzarConfeti();
+    try { mochiReacciona("fiesta", `¡Logro nuevo! ${l.icono} ${l.nombre} 🏆`); } catch (e) {}
     const chapa = document.getElementById("abrirLogros");
     chapa.classList.remove("brilla"); void chapa.offsetWidth; chapa.classList.add("brilla");
   }
@@ -5334,6 +5488,156 @@ One Piece 1100/1155"></textarea>
     if (dueloVista === "jugar" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) votarDuelo(e.key === "ArrowLeft" ? 0 : 1);
   });
   resumenDuelo();
+  // ---------- 🐱 Mikan, el gato naranja ----------
+  const mascota = document.getElementById("mascota"), mochi = document.getElementById("mascotaCuerpo"), bocadillo = document.getElementById("mascotaBocadillo");
+  const leerOpcion = (clave, def) => { try { const v = localStorage.getItem(clave); return v === null ? def : v === "1"; } catch (e) { return def; } };
+  let mascotaOn = leerOpcion("mis-animes-mascota", true);
+  let mochiCara = "normal", mochiVuelta = 0, bocadilloTiempo = 0;
+  let gatoX = 12, gatoMirando = 1, gatoAndando = false;
+  const alAzar = lista => lista[Math.floor(Math.random() * lista.length)];
+  const esDeNoche = () => { const h = new Date().getHours(); return h >= 1 && h < 6; };
+  const anchoGato = () => mochi.offsetWidth || 84;
+  function ponerCara(cara) { mochiCara = cara; mochi.className = "mascota-cuerpo m-" + cara; }
+  function caraNormal() { ponerCara(esDeNoche() ? "dormido" : "normal"); }
+  function colocarGato() {
+    gatoX = Math.max(4, Math.min(innerWidth - anchoGato() - 4, gatoX));
+    mascota.style.setProperty("--x", gatoX + "px");
+    mascota.classList.toggle("izq", gatoMirando < 0);
+    mascota.classList.toggle("a-la-derecha", gatoX > innerWidth / 2);
+  }
+  function mochiDice(texto, ms = 4200) {
+    bocadillo.textContent = texto; bocadillo.classList.add("visible");
+    clearTimeout(bocadilloTiempo); bocadilloTiempo = setTimeout(() => bocadillo.classList.remove("visible"), ms);
+  }
+  function programarPaseo() {} // (sin paseos: Mikan se queda sentado en su sitio)
+  function mochiReacciona(tipo, texto) {
+    if (!mascotaOn) return;
+    const frases = {
+      feliz: ["¡Miau! Uno más 💪", "¡Así se hace! 🐾", "¡Miau, miau! 📺", "¿Y el siguiente? 👀", "Purrr… qué bien 😸", "¡Otro episodio para la cuenta!"],
+      triste: ["Miau… no todos pueden gustar 😿", "Adiós, anime… 👋", "Mejor dedicar el tiempo a otro 😼"],
+      fiesta: ["¡Miaaau! 🎉"]
+    };
+    ponerCara(tipo);
+    mochiDice(texto || alAzar(frases[tipo]));
+    clearTimeout(mochiVuelta); mochiVuelta = setTimeout(() => { caraNormal(); }, tipo === "triste" ? 3500 : 2400);
+  }
+  function fraseAlPulsar() {
+    const hoyEp = registro[fechaLocal()] || 0, racha = rachaActual();
+    const pend = animes.filter(a => a.estado === "pendiente"), viendo = animes.filter(a => a.estado === "viendo");
+    const frases = ["¡Miau! ¿Qué vemos hoy? 🍿", "Si no sabes qué ver, prueba la ruleta 🎡", "¿Te echas un duelo? ⚔️ Está en Estadísticas", "Purrr… 😸", "¿Me rascas detrás de la oreja? 🐾"];
+    if (hoyEp) frases.push(`Hoy llevas ${hoyEp} episodio${hoyEp === 1 ? "" : "s"} 📺`);
+    else frases.push("Hoy todavía no has visto nada… 👀");
+    if (racha >= 2) frases.push(`¡Llevas ${racha} días seguidos! 🔥`);
+    if (pend.length) frases.push(`¿Y si empiezas ${alAzar(pend).nombre}? 🤔`, `Tienes ${pend.length} anime${pend.length === 1 ? "" : "s"} esperando en Pendiente`);
+    if (viendo.length) frases.push(`${alAzar(viendo).nombre} te está esperando 😉`);
+    const h = new Date().getHours();
+    if (h >= 23 || h < 6) frases.push("Es tarde… ¿uno más y a dormir? 😴");
+    if (h >= 6 && h < 11) frases.push("¡Buenos días! ☀️");
+    return alAzar(frases);
+  }
+  mochi.addEventListener("click", () => {
+    if (mochiCara === "dormido") { ponerCara("feliz"); mochiDice("¡Miau! Me había dormido… 😳"); clearTimeout(mochiVuelta); mochiVuelta = setTimeout(() => { caraNormal(); }, 4000); return; }
+    ponerCara("feliz"); mochiDice(fraseAlPulsar());
+    clearTimeout(mochiVuelta); mochiVuelta = setTimeout(() => { caraNormal(); }, 1600);
+  });
+  addEventListener("resize", () => { if (mascotaOn) colocarGato(); });
+  setInterval(() => { if (!gatoAndando && (mochiCara === "normal" || mochiCara === "dormido")) caraNormal(); }, 5 * 60 * 1000);
+
+  // ---------- ❄️🌸✨🍂 Decoración de cada estación ----------
+  const ESTACIONES = {
+    invierno: { tit: "❄️ Decoración de invierno", sub: "Nieve cayendo" },
+    primavera: { tit: "🌸 Decoración de primavera", sub: "Pétalos de cerezo" },
+    verano: { tit: "✨ Decoración de verano", sub: "Luciérnagas de noche" },
+    otono: { tit: "🍂 Decoración de otoño", sub: "Hojas cayendo" }
+  };
+  const estacionDeHoy = () => { const m = new Date().getMonth(); return m === 11 || m <= 1 ? "invierno" : m <= 4 ? "primavera" : m <= 7 ? "verano" : "otono"; };
+  const sinMovimiento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let estacionOn = leerOpcion("mis-animes-estacion", !sinMovimiento);
+  const lienzoEst = document.getElementById("lienzoEstacion");
+  let particulas = [], animEst = 0, tipoEst = estacionDeHoy();
+  function nuevaParticula(W, H, alInicio) {
+    const p = { x: Math.random() * W, y: alInicio ? Math.random() * H : -20, fase: Math.random() * Math.PI * 2 };
+    if (tipoEst === "invierno") Object.assign(p, { r: 1.2 + Math.random() * 2.8, vy: 0.35 + Math.random() * 0.8, vx: 0, a: 0.5 + Math.random() * 0.5 });
+    else if (tipoEst === "primavera") Object.assign(p, { r: 4 + Math.random() * 4, vy: 0.5 + Math.random() * 0.7, vx: 0.3 + Math.random() * 0.5, giro: Math.random() * 6, vg: (Math.random() - 0.5) * 0.06, a: 0.75 });
+    else if (tipoEst === "otono") Object.assign(p, { r: 6 + Math.random() * 5, vy: 0.6 + Math.random() * 0.8, vx: (Math.random() - 0.5) * 0.4, giro: Math.random() * 6, vg: (Math.random() - 0.5) * 0.05, a: 0.8,
+      color: alAzar(["#e8590c", "#f08c00", "#c92a2a", "#a0522d", "#fab005"]) });
+    else Object.assign(p, { x: Math.random() * W, y: H * 0.25 + Math.random() * H * 0.75, r: 1.6 + Math.random() * 1.8, vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.3, a: 0 });
+    return p;
+  }
+  function dibujarHoja(ctx, p) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.giro); ctx.globalAlpha = p.a;
+    if (tipoEst === "primavera") {
+      ctx.fillStyle = "#ffc9de"; ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffa8c5"; ctx.beginPath(); ctx.ellipse(p.r * 0.3, 0, p.r * 0.35, p.r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.moveTo(0, -p.r); ctx.quadraticCurveTo(p.r * 0.8, 0, 0, p.r); ctx.quadraticCurveTo(-p.r * 0.8, 0, 0, -p.r); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -p.r); ctx.lineTo(0, p.r); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function animarEstacion() {
+    const ctx = lienzoEst.getContext("2d"), W = innerWidth, H = innerHeight, t = performance.now() / 1000;
+    ctx.clearRect(0, 0, W, H);
+    particulas.forEach((p, i) => {
+      if (tipoEst === "verano") {
+        p.x += p.vx + Math.sin(t * 0.7 + p.fase) * 0.25; p.y += p.vy + Math.cos(t * 0.6 + p.fase) * 0.2;
+        if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10; if (p.y < H * 0.15) p.vy = Math.abs(p.vy); if (p.y > H + 10) p.vy = -Math.abs(p.vy);
+        const brillo = 0.25 + 0.75 * Math.max(0, Math.sin(t * 1.6 + p.fase * 3));
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 6);
+        g.addColorStop(0, `rgba(216,245,120,${0.9 * brillo})`); g.addColorStop(1, "rgba(216,245,120,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(250,255,200,${brillo})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.7, 0, Math.PI * 2); ctx.fill();
+        return;
+      }
+      p.y += p.vy; p.x += p.vx + Math.sin(t + p.fase) * (tipoEst === "invierno" ? 0.35 : 0.6);
+      if (p.giro != null) p.giro += p.vg;
+      if (p.y > H + 20 || p.x > W + 30 || p.x < -30) particulas[i] = nuevaParticula(W, H, false);
+      if (tipoEst === "invierno") { ctx.globalAlpha = p.a; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+      else dibujarHoja(ctx, p);
+    });
+    animEst = requestAnimationFrame(animarEstacion);
+  }
+  function ajustarLienzoEst() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    lienzoEst.width = innerWidth * dpr; lienzoEst.height = innerHeight * dpr;
+    lienzoEst.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function arrancarEstacion() {
+    cancelAnimationFrame(animEst);
+    tipoEst = estacionDeHoy();
+    const e = ESTACIONES[tipoEst];
+    document.getElementById("swEstacionTit").textContent = e.tit;
+    document.getElementById("swEstacionSub").textContent = e.sub + " · cambia sola con cada estación";
+    lienzoEst.hidden = !estacionOn;
+    if (!estacionOn) return;
+    ajustarLienzoEst();
+    const n = Math.round((innerWidth < 700 ? 22 : 45) * (tipoEst === "verano" ? 0.6 : 1));
+    particulas = Array.from({ length: n }, () => nuevaParticula(innerWidth, innerHeight, true));
+    animarEstacion();
+  }
+  addEventListener("resize", () => { if (estacionOn) ajustarLienzoEst(); });
+  document.addEventListener("visibilitychange", () => { if (!estacionOn) return; if (document.hidden) cancelAnimationFrame(animEst); else { cancelAnimationFrame(animEst); animarEstacion(); } });
+
+  // Interruptores de Extras
+  function pintarInterruptores() {
+    document.getElementById("swMascota").setAttribute("aria-checked", mascotaOn);
+    document.getElementById("swEstacion").setAttribute("aria-checked", estacionOn);
+    mascota.hidden = !mascotaOn;
+  }
+  document.getElementById("swMascota").addEventListener("click", () => {
+    mascotaOn = !mascotaOn; try { localStorage.setItem("mis-animes-mascota", mascotaOn ? "1" : "0"); } catch (e) {}
+    pintarInterruptores();
+    if (mascotaOn) { colocarGato(); ponerCara("feliz"); mochiDice("¡Miau! He vuelto 😸"); clearTimeout(mochiVuelta); mochiVuelta = setTimeout(caraNormal, 2000); }
+  });
+  document.getElementById("swEstacion").addEventListener("click", () => {
+    estacionOn = !estacionOn; try { localStorage.setItem("mis-animes-estacion", estacionOn ? "1" : "0"); } catch (e) {}
+    pintarInterruptores(); arrancarEstacion();
+  });
+  pintarInterruptores();
+  colocarGato();
+  caraNormal();
+  programarPaseo();
+  arrancarEstacion();
   resumenAnioBoton();
   setTimeout(() => { if (!revisarCumpleanos()) avisoResumenAnio(); }, 1500);
 
