@@ -4258,25 +4258,45 @@ One Piece 1100/1155"></textarea>
     const campos = `${CAMPOS_AL} ${CAMPOS_TITULO}`;
     const d = await consultaAniList(`query ($s: String) { Page(perPage: ${cuantos}) { media(search: $s, type: ANIME, isAdult: false) { ${campos} } } }`, { s: texto });
     let lista = (d && d.Page && d.Page.media) || [];
-    if (lista.length) return lista;
+    const encaja = l => l.some(m => parecidoTitulo(texto, titulosAL(m)) >= 0.5);
+    if (encaja(lista)) return lista;
     const vars = variantesNombre(texto);
     if (vars.length) {
       const v = {}; vars.forEach((x, j) => { v["s" + j] = x; });
       const d2 = await consultaAniList(`query (${vars.map((_, j) => "$s" + j + ": String").join(", ")}) { ` +
         vars.map((_, j) => `a${j}: Page(perPage: 4) { media(search: $s${j}, type: ANIME, isAdult: false) { ${campos} } }`).join(" ") + " }", v);
       vars.forEach((_, j) => { ((d2 && d2["a" + j] && d2["a" + j].media) || []).forEach(m => { if (!lista.some(x => x.id === m.id)) lista.push(m); }); });
-      if (lista.length) return lista;
+      if (encaja(lista)) return lista;
     }
-    // Kitsu → número de MyAnimeList → AniList
+    // Kitsu → número de MyAnimeList → AniList. Si Kitsu lo tiene pero AniList no (p. ej. Arcane), se usa Kitsu tal cual.
     try {
-      const r = await pedir("https://kitsu.app/api/edge/anime?page%5Blimit%5D=5&include=mappings&filter%5Btext%5D=" + encodeURIComponent(texto), {}, 12);
+      const r = await pedir("https://kitsu.app/api/edge/anime?page%5Blimit%5D=6&include=mappings&filter%5Btext%5D=" + encodeURIComponent(texto), {}, 12);
       const k = r.ok ? await r.json() : null;
-      const malIds = ((k && k.included) || []).filter(x => x.type === "mappings" && x.attributes && x.attributes.externalSite === "myanimelist/anime")
-        .map(x => parseInt(x.attributes.externalId)).filter(Boolean);
+      const incl = (k && k.included) || [];
+      const malDe = x => {
+        const ids = ((x.relationships && x.relationships.mappings && x.relationships.mappings.data) || []).map(y => y.id);
+        const mp = incl.find(y => y.type === "mappings" && ids.includes(y.id) && y.attributes && y.attributes.externalSite === "myanimelist/anime");
+        return mp ? parseInt(mp.attributes.externalId) || null : null;
+      };
+      const datosK = ((k && k.data) || []).filter(x => x.attributes && !x.attributes.nsfw);
+      const malIds = datosK.map(malDe).filter(Boolean);
+      let deAniList = [];
       if (malIds.length) {
         const d3 = await consultaAniList(`query ($m: [Int]) { Page(perPage: 10) { media(idMal_in: $m, type: ANIME) { ${campos} } } }`, { m: malIds });
-        lista = (d3 && d3.Page && d3.Page.media) || [];
+        deAniList = (d3 && d3.Page && d3.Page.media) || [];
       }
+      datosK.forEach(x => {
+        const mal = malDe(x);
+        if (mal && deAniList.some(m => m.idMal === mal)) return;
+        const at = x.attributes, img = at.posterImage || {};
+        deAniList.push({ id: null, kitsuId: parseInt(x.id) || null, idMal: mal, format: at.subtype === "TV" ? "TV" : (at.subtype || "").toUpperCase(),
+          seasonYear: at.startDate ? parseInt(at.startDate) : null, episodes: at.episodeCount || null, popularity: at.userCount || 0,
+          status: at.status === "current" ? "RELEASING" : "FINISHED", nextAiringEpisode: null,
+          title: { romaji: at.canonicalTitle, english: (at.titles && at.titles.en) || null, native: (at.titles && at.titles.ja_jp) || null },
+          synonyms: [...Object.values(at.titles || {}), ...(at.abbreviatedTitles || [])],
+          coverImage: { large: img.large || img.medium || img.original || "" } });
+      });
+      deAniList.forEach(m => { if (!lista.some(x => (m.id && x.id === m.id) || (m.kitsuId && x.kitsuId === m.kitsuId))) lista.push(m); });
     } catch (e) {}
     return lista;
   }
@@ -4661,13 +4681,13 @@ One Piece 1100/1155"></textarea>
     } catch (e) { rej.innerHTML = '<p class="elegir-msg">No se pudo buscar. Revisa la conexión y prueba otra vez.</p>'; return; }
     rej.innerHTML = "";
     if (!lista.length) { rej.innerHTML = '<p class="elegir-msg">No he encontrado nada. Prueba con otro nombre (en japonés o en inglés).</p>'; return; }
-    const actual = fichaExtra.anilistId || (fichaAnime && fichaAnime.anilistId);
+    const actual = fichaExtra.anilistId || (fichaAnime && fichaAnime.anilistId) || null;
     lista.forEach(m => {
-      const b = document.createElement("button"); b.type = "button"; b.className = "elegir-op" + (m.id === actual ? " actual" : "");
+      const b = document.createElement("button"); b.type = "button"; b.className = "elegir-op" + (m.id && m.id === actual ? " actual" : "");
       const im = document.createElement("img"); im.alt = ""; im.loading = "lazy"; if (m.coverImage && m.coverImage.large) im.src = m.coverImage.large;
       const t = document.createElement("b"); t.textContent = (m.title && (m.title.english || m.title.romaji)) || "?";
       const sm = document.createElement("small");
-      sm.textContent = [FORMATOS[m.format] || m.format, m.seasonYear, m.episodes ? m.episodes + " ep." : ""].filter(Boolean).join(" · ") + (m.id === actual ? " · ✓ actual" : "");
+      sm.textContent = [FORMATOS[m.format] || m.format, m.seasonYear, m.episodes ? m.episodes + " ep." : ""].filter(Boolean).join(" · ") + (m.id && m.id === actual ? " · ✓ actual" : "");
       b.title = [m.title && m.title.romaji, m.title && m.title.english].filter(Boolean).join(" / ");
       b.append(im, t, sm);
       b.addEventListener("click", () => elegirEste(m));
@@ -4678,7 +4698,7 @@ One Piece 1100/1155"></textarea>
     // Se apunta en la ventana del anime; se guarda al pulsar «Guardar»
     const tmp = { estado: fichaEstado, nombre: f("fichaNombre").value, secuelasDescartadas: (fichaAnime && fichaAnime.secuelasDescartadas) || [] };
     aplicarDatosAniList(tmp, m, []);
-    fichaExtra = { ...fichaExtra, anilistId: m.id, malId: m.idMal || null, kitsuId: null, enEmision: !!tmp.enEmision, enDescanso: !!tmp.enDescanso,
+    fichaExtra = { ...fichaExtra, anilistId: m.id || null, malId: m.idMal || null, kitsuId: m.kitsuId || null, enEmision: !!tmp.enEmision, enDescanso: !!tmp.enDescanso,
       emitidos: tmp.emitidos || "", proximoEp: tmp.proximoEp || null, secuela: tmp.secuela || null, yaRevisado: true, buscado3: true, buscadoAuto: true };
     fichaImagen = (m.coverImage && m.coverImage.large) || "";
     fichaProx = tmp.proximoEp || null;
@@ -4707,7 +4727,7 @@ One Piece 1100/1155"></textarea>
   // ---------- 🔧 Revisión: arreglar portadas que no encajan (una vez) ----------
   // Mira qué anime se eligió para cada uno; si el título no se parece nada al tuyo, lo busca otra vez mejor.
   async function revisarPortadas() {
-    try { if (localStorage.getItem("mis-animes-revision-portadas") === "3") return; } catch (e) { return; }
+    try { if (localStorage.getItem("mis-animes-revision-portadas") === "5") return; } catch (e) { return; }
     if (!navigator.onLine || importandoDatos || !animes.length) return;
     const sospechosos = [];
     try {
@@ -4719,25 +4739,29 @@ One Piece 1100/1155"></textarea>
           b: Page(perPage: 50) { media(idMal_in: $mal, type: ANIME) { id idMal ${CAMPOS_TITULO} } } }`,
           { al: al.length ? al.map(a => a.anilistId) : [0], mal: mal.length ? mal.map(a => a.malId) : [0] });
         const vistosAL = (d.a && d.a.media) || [], vistosMAL = (d.b && d.b.media) || [];
-        al.forEach(a => { const m = vistosAL.find(x => x.id === a.anilistId); if (m && parecidoTitulo(a.nombre, titulosAL(m)) < 0.5) sospechosos.push(a); });
-        mal.forEach(a => { const m = vistosMAL.find(x => x.idMal === a.malId); if (m && parecidoTitulo(a.nombre, titulosAL(m)) < 0.5) sospechosos.push(a); });
+        // Si el título guardado no se parece casi igual al tuyo, se vuelve a mirar (y solo se cambia si sale uno claramente mejor)
+        al.forEach(a => { const m = vistosAL.find(x => x.id === a.anilistId); const p = m ? parecidoTitulo(a.nombre, titulosAL(m)) : 0; if (p < 0.85) sospechosos.push([a, p]); });
+        mal.forEach(a => { const m = vistosMAL.find(x => x.idMal === a.malId); const p = m ? parecidoTitulo(a.nombre, titulosAL(m)) : 0; if (p < 0.85) sospechosos.push([a, p]); });
       }
     } catch (e) { return; } // sin conexión o AniList ocupado: se intentará otro día
     // Y los que no se encontraron en ningún sitio (sin portada ni datos)
-    animes.filter(a => !a.anilistId && !a.malId && !a.kitsuId && !a.imagen && a.buscado3).forEach(a => sospechosos.push(a));
+    // Y los que no se encontraron, o solo se encontraron en Kitsu
+    animes.filter(a => !a.anilistId && !a.malId && (a.kitsuId || (!a.imagen && a.buscado3))).forEach(a => sospechosos.push([a, 0]));
     const arreglados = [];
-    for (const a of sospechosos) {
+    for (const [a, parecidoActual] of sospechosos) {
       let lista;
       try { lista = await buscarCandidatosAniList(a.nombre, 6); } catch (e) { return; } // sin conexión: otro día
       const el = elegirMejor(a.nombre, lista.map(x => ({ titulos: titulosAL(x), popularidad: x.popularity, formato: x.format, m: x })), 0.5);
-      if (!el || el.m.id === a.anilistId) continue;
+      if (!el || (el.m.id && el.m.id === a.anilistId) || (!el.m.id && el.m.kitsuId === a.kitsuId)) continue;
+      if (parecidoTitulo(a.nombre, titulosAL(el.m)) < Math.max(0.5, parecidoActual + 0.15)) continue; // no es claramente mejor
       const m = el.m, totalAntes = a.total;
-      a.anilistId = m.id; a.malId = m.idMal || null; a.kitsuId = null; a.imagen = "";
+      a.anilistId = m.id || null; a.malId = m.idMal || null; a.kitsuId = m.kitsuId || null; a.imagen = "";
       aplicarDatosAniList(a, m, []);
+      if (!m.id) delete a.anilistId;
       if (a.estado === "visto" && a.total && (!a.vistos || String(a.vistos) === String(totalAntes))) a.vistos = a.total;
       arreglados.push(a.nombre);
     }
-    try { localStorage.setItem("mis-animes-revision-portadas", "3"); } catch (e) {}
+    try { localStorage.setItem("mis-animes-revision-portadas", "5"); } catch (e) {}
     if (arreglados.length) {
       try { fotoDiversion(); } catch (e) {} // no cuenta como episodios vistos hoy
       guardar(); dibujar();
