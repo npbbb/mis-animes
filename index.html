@@ -935,6 +935,44 @@
   .logro .estrellas .on { color: #ffd43b; text-shadow: 0 0 6px rgba(255,212,59,.5); }
   .logro.lleno { border-color: #ffd43b; box-shadow: 0 0 14px rgba(255,212,59,.25); }
 
+  /* Tu año en anime */
+  .boton-anio { margin-top: 12px; }
+  .boton-anio .anio-ver { font-size: 13px; color: #c9b8ff; white-space: nowrap; }
+  .anio-ficha { max-width: 520px; overflow: hidden; }
+  .anio-nav { display: flex; align-items: center; gap: 10px; padding: 18px 18px 8px; text-align: center;
+    background: radial-gradient(120% 140% at 50% 0%, rgba(155,140,255,.28), rgba(255,146,43,.08) 60%, transparent); }
+  .anio-nav > div { flex: 1; }
+  .anio-nav h3 { margin: 2px 0 0; font-size: 46px; font-weight: 900; letter-spacing: -1px; line-height: 1;
+    background: linear-gradient(90deg, #ffd43b, #ff922b 45%, #c9b8ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .anio-nav button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #3a3a52; background: #15151d; color: #fff; font-size: 22px; cursor: pointer; }
+  .anio-nav button:disabled { opacity: .25; cursor: default; }
+  .anio-cuerpo { padding: 8px 18px 14px; max-height: 62vh; overflow-y: auto; }
+  .anio-frase { text-align: center; color: #ddd; font-size: 15px; line-height: 1.5; margin: 4px 0 14px; }
+  .anio-frase b { color: #ffd43b; }
+  .anio-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .anio-dato { padding: 10px 12px; border-radius: 14px; background: #15151d; border: 1px solid #2a2a3a; }
+  .anio-dato .v { font-size: 24px; font-weight: 800; color: #fff; }
+  .anio-dato .e { font-size: 12px; color: #aaa; }
+  .anio-sec { margin: 14px 0 6px; font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: .06em; }
+  .anio-meses { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 86px; }
+  .anio-mes { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; font-size: 10px; color: #888; }
+  .anio-mes .b { width: 100%; border-radius: 4px 4px 2px 2px; background: #2a2a3a; min-height: 3px; }
+  .anio-mes.top .b { background: linear-gradient(180deg, #ffd43b, #ff922b); }
+  .anio-mes.top { color: #ffd43b; font-weight: 700; }
+  .anio-mes .n { font-size: 10px; color: #ccc; }
+  .anio-top { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .anio-top li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; background: #15151d; cursor: pointer; }
+  .anio-top li:hover { background: #1d1d28; }
+  .anio-top .pos { font-size: 18px; width: 24px; text-align: center; }
+  .anio-top .nom { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; font-size: 14px; }
+  .anio-top .nt { color: #ffd43b; font-weight: 700; font-size: 13px; }
+  .anio-extra { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13.5px; color: #ccc; }
+  .anio-extra b { color: #fff; }
+  .anio-ficha .anio-top li { border-left: 0; margin: 0; padding: 6px 10px 6px 6px; }
+  .anio-ficha .anio-top .mini { width: 34px; height: 46px; }
+  .anio-ficha .anio-extra li { display: block; border: 0; background: none; margin: 0; padding: 2px 0; }
+  .anio-vacio { text-align: center; color: #aaa; font-size: 14px; padding: 18px 6px; line-height: 1.5; }
+
   /* Banda de «Sin conexión» */
   .sin-conexion {
     position: sticky; top: 0; z-index: 13; margin: 0 0 10px; padding: 8px 14px; text-align: center;
@@ -1150,6 +1188,11 @@
       </div>
       <p class="top-titulo">Tu top 3</p>
       <ol class="top" id="estTop"></ol>
+      <button type="button" class="boton-logros boton-anio" id="abrirAnio">
+        <span class="trofeo">🎁</span>
+        <span class="lg-txt">Tu año en anime<small id="anioResumen">Tu resumen del año</small></span>
+        <span class="anio-ver">Ver ›</span>
+      </button>
     </div>
   </section>
 
@@ -1313,6 +1356,17 @@ One Piece 1100/1155"></textarea>
     </div>
     <div class="logros-rejilla" id="logrosRejilla"></div>
     <div class="ficha-botones"><button type="button" class="cancelar" id="logrosCerrar">Cerrar</button></div>
+  </div>
+</div>
+<div class="fondo-ficha" id="fondoAnio">
+  <div class="ficha anio-ficha" role="dialog" aria-modal="true" aria-label="Tu año en anime">
+    <div class="anio-nav">
+      <button type="button" id="anioAntes" aria-label="Año anterior">‹</button>
+      <div><p class="ficha-modo">Tu año en anime</p><h3 id="anioTitulo">2026</h3></div>
+      <button type="button" id="anioDespues" aria-label="Año siguiente">›</button>
+    </div>
+    <div class="anio-cuerpo" id="anioCuerpo"></div>
+    <div class="ficha-botones"><button type="button" class="cancelar" id="anioCerrar">Cerrar</button></div>
   </div>
 </div>
 <canvas class="lienzo-confeti" id="lienzoConfeti" hidden></canvas>
@@ -1585,7 +1639,7 @@ One Piece 1100/1155"></textarea>
   try { animes = limpiarLista(JSON.parse(localStorage.getItem(CLAVE))); } catch (e) { animes = []; }
 
   function guardar() {
-    try { diversionTrasGuardar(); } catch (e) { console.warn(e); } // confeti, registro de episodios y logros
+    try { diversionTrasGuardar(); resumenAnioBoton(); } catch (e) { console.warn(e); } // confeti, registro de episodios y logros
     try { localStorage.setItem(CLAVE, JSON.stringify(animes)); } catch (e) {}
     try { localStorage.setItem("mis-animes-version", String(Date.now())); } catch (e) {}
     try { textoUltimaCopia(); } catch (e) {}
@@ -4252,7 +4306,7 @@ One Piece 1100/1155"></textarea>
   function usarLista(lista) {
     animes = limpiarLista(lista);
     try { localStorage.setItem(CLAVE, JSON.stringify(animes)); } catch (e) {}
-    try { fotoDiversion(); } catch (e) {} // cambios de otro aparato: sin confeti ni registro aquí
+    try { fotoDiversion(); resumenAnioBoton(); } catch (e) {} // cambios de otro aparato: sin confeti ni registro aquí
     dibujar();
   }
 
@@ -4711,6 +4765,146 @@ One Piece 1100/1155"></textarea>
 
   fotoDiversion();
   revisarLogros();
+
+  // ---------- 🎂 Cumpleaños del anime y 🎁 Tu año en anime ----------
+  const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  function anioDe(a) {               // año en que terminaste un anime (fecha de fin, o el último +1 si no la tiene)
+    if (a.estado !== "visto") return null;
+    if (a.fin) return parseInt(a.fin.slice(0, 4));
+    return a.ultimoVisto ? new Date(a.ultimoVisto).getFullYear() : null;
+  }
+  function mesDe(a) { return a.fin ? parseInt(a.fin.slice(5, 7)) - 1 : (a.ultimoVisto ? new Date(a.ultimoVisto).getMonth() : null); }
+
+  function cumpleanosHoy() {
+    const hoyF = fechaLocal(new Date()), md = hoyF.slice(5), anioHoy = parseInt(hoyF.slice(0, 4));
+    return animes.filter(a => a.estado === "visto" && a.fin && a.fin.slice(5) === md && parseInt(a.fin.slice(0, 4)) < anioHoy)
+      .map(a => ({ anime: a, anios: anioHoy - parseInt(a.fin.slice(0, 4)) }))
+      .sort((x, y) => y.anios - x.anios);
+  }
+  function revisarCumpleanos() {
+    const hoyF = fechaLocal(new Date());
+    try { if (localStorage.getItem("mis-animes-cumple-dia") === hoyF) return false; } catch (e) {}
+    const lista = cumpleanosHoy();
+    if (!lista.length) return false;
+    try { localStorage.setItem("mis-animes-cumple-dia", hoyF); } catch (e) {}
+    const { anime, anios } = lista[0];
+    avisar(`🎂 Hoy hace ${anios === 1 ? "1 año" : anios + " años"} que terminaste ${anime.nombre}` +
+      (lista.length > 1 ? ` (y ${lista.length - 1} más)` : "") + ". ¡Feliz cumpleaños!", "ok",
+      { texto: "Ver", accion: () => irAlAnime(anime) });
+    return true;
+  }
+
+  function aniosConDatos() {
+    const set = new Set([new Date().getFullYear()]);
+    animes.forEach(a => { const y = anioDe(a); if (y) set.add(y); if (a.agregado) set.add(new Date(a.agregado).getFullYear()); });
+    return [...set].filter(y => y > 1990).sort((a, b) => a - b);
+  }
+  let anioVisto = new Date().getFullYear();
+  function datosAnio(y) {
+    const terminados = animes.filter(a => anioDe(a) === y);
+    const episodios = terminados.reduce((s, a) => s + (parseInt(a.vistos) || parseInt(a.total) || 0), 0);
+    const conNota = terminados.filter(a => a.nota !== "" && a.nota != null && !isNaN(parseFloat(a.nota)));
+    const media = conNota.length ? conNota.reduce((s, a) => s + parseFloat(a.nota), 0) / conNota.length : null;
+    const porMes = Array(12).fill(0); terminados.forEach(a => { const m = mesDe(a); if (m != null) porMes[m]++; });
+    const ordenFecha = [...terminados].filter(a => a.fin).sort((a, b) => a.fin.localeCompare(b.fin));
+    const top = [...conNota].sort((a, b) => parseFloat(b.nota) - parseFloat(a.nota) || (b.favorito ? 1 : 0) - (a.favorito ? 1 : 0)).slice(0, 3);
+    const anadidos = animes.filter(a => a.agregado && new Date(a.agregado).getFullYear() === y).length;
+    const diasReg = Object.keys(registro).filter(f => f.startsWith(y + "-"));
+    return { terminados, episodios, media, porMes, primero: ordenFecha[0], ultimo: ordenFecha[ordenFecha.length - 1], top, anadidos,
+      diasConAnime: diasReg.length, epReg: diasReg.reduce((s, f) => s + registro[f], 0),
+      favoritos: terminados.filter(a => a.favorito).length };
+  }
+  function pintarAnio() {
+    const anios = aniosConDatos(), y = anioVisto, d = datosAnio(y);
+    document.getElementById("anioTitulo").textContent = y;
+    document.getElementById("anioAntes").disabled = y <= anios[0];
+    document.getElementById("anioDespues").disabled = y >= anios[anios.length - 1];
+    const c = document.getElementById("anioCuerpo"); c.innerHTML = "";
+    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    if (!d.terminados.length) {
+      c.appendChild(el("p", "anio-vacio", d.anadidos
+        ? `En ${y} añadiste ${numES(d.anadidos)} anime${d.anadidos === 1 ? "" : "s"} a tu lista, pero todavía no hay ninguno terminado con fecha de ese año. Cuando termines uno, saldrá aquí.`
+        : `Todavía no hay animes terminados en ${y}. Cuando termines uno (o le pongas fecha de fin), saldrá aquí.`));
+      return;
+    }
+    const horas = d.episodios * MIN_POR_EPISODIO / 60;
+    const tiempo = horas >= 48 ? `${numES(horas / 24, 1)} días` : `${numES(horas)} horas`;
+    const frase = el("p", "anio-frase");
+    frase.append("Este año terminaste ", el("b", null, `${numES(d.terminados.length)} anime${d.terminados.length === 1 ? "" : "s"}`),
+      " y viste ", el("b", null, `${numES(d.episodios)} episodio${d.episodios === 1 ? "" : "s"}`), horas >= 48 ? ". Eso son unos " : ". Eso son unas ", el("b", null, tiempo), " delante de la pantalla 🍿");
+    c.appendChild(frase);
+    const datos = el("div", "anio-datos");
+    [[numES(d.terminados.length), "animes terminados"], [numES(d.episodios), "episodios"],
+     [d.media != null ? numES(d.media, 1) : "—", "nota media"], [numES(d.anadidos), "añadidos a tu lista"]].forEach(([v, e]) => {
+      const t = el("div", "anio-dato"); t.append(el("div", "v", v), el("div", "e", e)); datos.appendChild(t);
+    });
+    c.appendChild(datos);
+    // Meses
+    const max = Math.max(...d.porMes);
+    if (max > 0) {
+      const mTop = d.porMes.indexOf(max);
+      c.appendChild(el("p", "anio-sec", `Tu mes más otaku: ${MESES[mTop]}`));
+      const meses = el("div", "anio-meses");
+      d.porMes.forEach((n, i) => {
+        const m = el("div", "anio-mes" + (n === max ? " top" : ""));
+        m.title = `${MESES[i]}: ${n}`;
+        if (n) m.appendChild(el("span", "n", n));
+        const b = el("div", "b"); b.style.height = Math.round(n / max * 58) + "px"; m.appendChild(b);
+        m.appendChild(el("span", null, MESES[i][0].toUpperCase())); meses.appendChild(m);
+      });
+      c.appendChild(meses);
+    }
+    // Top 3
+    if (d.top.length) {
+      c.appendChild(el("p", "anio-sec", "Lo mejor del año"));
+      const ol = el("ol", "anio-top");
+      d.top.forEach((a, i) => {
+        const li = el("li"); li.append(el("span", "pos", ["🥇", "🥈", "🥉"][i]), crearMini(a), el("span", "nom", a.nombre), el("span", "nt", "★ " + numES(parseFloat(a.nota), 1)));
+        li.addEventListener("click", () => { document.getElementById("fondoAnio").classList.remove("visible"); irAlAnime(a); });
+        ol.appendChild(li);
+      });
+      c.appendChild(ol);
+    }
+    // Curiosidades
+    const extra = el("ul", "anio-extra"), linea = (...partes) => { const li = el("li"); li.append(...partes); extra.appendChild(li); };
+    if (d.primero) linea("🌅 Empezaste el año terminando ", el("b", null, d.primero.nombre));
+    if (d.ultimo && d.ultimo !== d.primero) linea("🌙 El último que terminaste: ", el("b", null, d.ultimo.nombre));
+    if (d.favoritos) linea("💖 ", el("b", null, numES(d.favoritos)), ` de ellos ${d.favoritos === 1 ? "acabó" : "acabaron"} en tus favoritos`);
+    if (d.diasConAnime) linea("🔥 Apuntaste episodios ", el("b", null, `${numES(d.diasConAnime)} día${d.diasConAnime === 1 ? "" : "s"}`), ` (${numES(d.epReg)} episodios)`);
+    if (extra.children.length) { c.appendChild(el("p", "anio-sec", "Curiosidades")); c.appendChild(extra); }
+  }
+  function abrirAnio(y) {
+    anioVisto = typeof y === "number" ? y : new Date().getFullYear();
+    pintarAnio();
+    document.getElementById("fondoAnio").classList.add("visible");
+  }
+  function moverAnio(paso) {
+    const anios = aniosConDatos(), i = anios.indexOf(anioVisto);
+    const j = Math.max(0, Math.min(anios.length - 1, (i < 0 ? anios.length - 1 : i) + paso));
+    anioVisto = anios[j]; pintarAnio();
+  }
+  document.getElementById("abrirAnio").addEventListener("click", () => abrirAnio());
+  document.getElementById("anioAntes").addEventListener("click", () => moverAnio(-1));
+  document.getElementById("anioDespues").addEventListener("click", () => moverAnio(1));
+  document.getElementById("anioCerrar").addEventListener("click", () => document.getElementById("fondoAnio").classList.remove("visible"));
+  document.getElementById("fondoAnio").addEventListener("click", e => { if (e.target.id === "fondoAnio") e.currentTarget.classList.remove("visible"); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") document.getElementById("fondoAnio").classList.remove("visible"); });
+  function resumenAnioBoton() {
+    const boton = document.getElementById("anioResumen"); if (!boton) return;
+    const y = new Date().getFullYear(), n = animes.filter(a => anioDe(a) === y).length;
+    boton.textContent = n ? `${y}: ${numES(n)} anime${n === 1 ? "" : "s"} terminado${n === 1 ? "" : "s"}` : `Resumen de ${y}`;
+  }
+  // En diciembre (y hasta el 15 de enero) te avisa una vez de que ya está tu resumen
+  function avisoResumenAnio() {
+    const hoyD = new Date(), mes = hoyD.getMonth();
+    if (!(mes === 11 || (mes === 0 && hoyD.getDate() <= 15))) return;
+    const y = mes === 11 ? hoyD.getFullYear() : hoyD.getFullYear() - 1;
+    if (!animes.some(a => anioDe(a) === y)) return;
+    try { if (localStorage.getItem("mis-animes-resumen-avisado") === String(y)) return; localStorage.setItem("mis-animes-resumen-avisado", String(y)); } catch (e) { return; }
+    avisar(`🎁 ¡Ya está tu resumen de ${y}! Mira todo lo que has visto este año.`, "ok", { texto: "Ver", accion: () => abrirAnio(y) });
+  }
+  resumenAnioBoton();
+  setTimeout(() => { if (!revisarCumpleanos()) avisoResumenAnio(); }, 1500);
 
   // ---------- Funcionar sin internet ----------
   // sw.js guarda una copia de la página en el aparato; así se abre aunque no haya conexión
