@@ -2553,7 +2553,8 @@ One Piece 1100/1155"></textarea>
     }
     // Te quedas en el apartado y en el sitio donde estabas
     const guardado = fichaAnime || valores, nuevo = !fichaAnime;
-    if (guardado.estado === "viendo" || guardado.estado === "visto") setTimeout(() => revisarSecuela(guardado), 300);
+    // Al añadir un anime nuevo (por ejemplo la 2ª temporada) se mira enseguida si tiene otra temporada después
+    if (nuevo ? guardado.estado !== "dejado" : (guardado.estado === "viendo" || guardado.estado === "visto")) setTimeout(() => revisarSecuela(guardado), 300);
     guardar(); dibujarSinSaltar(); cerrarFicha();
     // Si ahora está en otro apartado, se avisa con un botón para ir a verlo
     if (guardado.estado !== seleccionado || !panelAbierto) {
@@ -4770,9 +4771,9 @@ One Piece 1100/1155"></textarea>
   }
   setTimeout(() => revisarPortadas(), 8000);
 
-  let actualizando = false;
+  let actualizando = false, repetirActualizar = false;
   async function actualizarEpisodios(manual = false) {
-    if (actualizando || importandoDatos) return;
+    if (actualizando || importandoDatos) { repetirActualizar = true; return; } // si ya está en marcha, se repite al terminar
     actualizando = true;
     const boton = document.getElementById("refrescar");
     boton.classList.add("girando");
@@ -4836,6 +4837,7 @@ One Piece 1100/1155"></textarea>
     }
     if (cambios) { rellenarVistos(false); try { fotoDiversion(); } catch (e) {} guardar(); dibujar(); }
     setTimeout(completarHorariosSemanales, 2000); // horarios semanales para los que no tienen fecha
+    if (repetirActualizar) { repetirActualizar = false; setTimeout(() => actualizarEpisodios(false), 1500); }
     boton.classList.remove("girando");
     document.getElementById("refrescarTxt").textContent = "Actualizar";
     actualizando = false;
