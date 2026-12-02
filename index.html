@@ -5044,6 +5044,16 @@ One Piece 1100/1155"></textarea>
 
   // Animes "limpios" para la nube (sin valores indefinidos)
   const limpiar = lista => JSON.parse(JSON.stringify(lista));
+  // Versión de los datos: las reglas de Firebase solo dejan guardar a la página nueva (esquema 2 o más).
+  // Si las reglas todavía no están puestas, guarda como antes.
+  const ESQUEMA = 2;
+  async function escribirNube(datos) {
+    try { await fb.setDoc(docLista(), { ...datos, esquema: ESQUEMA }); }
+    catch (e) {
+      if (e && e.code === "permission-denied") await fb.setDoc(docLista(), datos);
+      else throw e;
+    }
+  }
 
   function subirNube() {
     if (!usuario || !nubeLista || !fb) return;
@@ -5055,7 +5065,7 @@ One Piece 1100/1155"></textarea>
       ultimaVersionSubida = version;
       ultimaVersionVista = version;
       try {
-        await fb.setDoc(docLista(), { animes: limpiar(animes), version, aparato: miAparato });
+        await escribirNube({ animes: limpiar(animes), version, aparato: miAparato });
         if (ultimaVersionSubida === version) { cambiosPendientes = false; pintarNube("Sincronizado"); }
       } catch (e) {
         console.warn("No se pudo guardar en la nube:", e);
@@ -5075,7 +5085,20 @@ One Piece 1100/1155"></textarea>
     return [...mapa.values()];
   }
 
+  // Datos que una versión vieja de la página no conoce (y borraría sin querer): si la lista que llega
+  // no los trae pero este aparato sí los tiene, se conservan
+  const CAMPOS_PROTEGIDOS = ["elo", "duelos"];
   function usarLista(lista) {
+    const locales = new Map(animes.map(a => [String(a.nombre || "").trim().toLowerCase(), a]));
+    let recuperados = 0;
+    lista = (lista || []).map(x => {
+      const l = x && locales.get(String(x.nombre || "").trim().toLowerCase());
+      if (!l) return x;
+      const y = { ...x };
+      CAMPOS_PROTEGIDOS.forEach(c => { if (y[c] == null && l[c] != null) { y[c] = l[c]; recuperados++; } });
+      return y;
+    });
+    if (recuperados) setTimeout(() => { try { if (usuario && nubeLista) subirNube(); } catch (e) {} }, 1500);
     animes = limpiarLista(lista);
     try { localStorage.setItem(CLAVE, JSON.stringify(animes)); } catch (e) {}
     try { fotoDiversion(); resumenAnioBoton(); } catch (e) {} // cambios de otro aparato: sin confeti ni registro aquí
@@ -5253,7 +5276,7 @@ One Piece 1100/1155"></textarea>
       clearTimeout(temporizadorNube);
       try {
         const version = Math.max(Date.now(), ultimaVersionVista + 1);
-        await fb.setDoc(docLista(), { animes: limpiar(animes), version, aparato: miAparato });
+        await escribirNube({ animes: limpiar(animes), version, aparato: miAparato });
         cambiosPendientes = false;
       } catch (e) {
         avisar("No hay conexión: espera a que tu lista se guarde en la nube antes de cerrar sesión.", "error");

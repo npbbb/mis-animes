@@ -1,6 +1,6 @@
 // Mis animes: guarda la página en el aparato para que se abra sin internet.
 // Cambia VERSION cuando cambien los archivos básicos, para que se renueve la copia.
-const VERSION = "v23";
+const VERSION = "v24";
 const CACHE_PAGINA = "mis-animes-pagina-" + VERSION;
 const CACHE_PORTADAS = "mis-animes-portadas";   // imágenes de los animes (AniList, MyAnimeList, Kitsu)
 const MAX_PORTADAS = 600;
