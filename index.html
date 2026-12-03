@@ -2635,6 +2635,17 @@ One Piece 1100/1155"></textarea>
                       inicio, fin, comentario: f("fichaComentario").value.trim(), favorito: fichaFavorito,
                       prioridad: fichaEstado === "pendiente" ? fichaPrioridad : (fichaAnime ? fichaAnime.prioridad || "" : ""),
                       motivo: (fichaEstado === "pausado" || fichaEstado === "dejado") ? fichaMotivo : "" };
+    // ¿Ya lo tienes en la lista (aunque con otro nombre)? Entonces no se añade otra vez
+    if (!fichaAnime) {
+      // (si solo coincide el número y los nombres no se parecen, se añade y luego la limpieza comprueba si son el mismo)
+      const ya = animes.find(a => mismoAnime(a, valores) && (normTitulo(a.nombre) === normTitulo(valores.nombre) || parecidoTitulo(a.nombre, [valores.nombre]) >= 0.5 || parecidoTitulo(valores.nombre, [a.nombre]) >= 0.5));
+      if (ya) {
+        cerrarFicha();
+        const est = ESTADOS.find(e => e.id === ya.estado);
+        avisar(`Ya tienes «${ya.nombre}» en tu lista (${est ? est.titulo : ya.estado}). No lo he añadido otra vez.`, "info", { texto: "Ver", accion: () => irAlAnime(ya) });
+        return;
+      }
+    }
     if (fichaAnime) {
       if ((parseInt(valores.vistos) || 0) !== (parseInt(fichaAnime.vistos) || 0)) valores.ultimoVisto = Date.now();
       Object.assign(fichaAnime, valores);
@@ -4901,6 +4912,7 @@ One Piece 1100/1155"></textarea>
     }
     try { localStorage.setItem("mis-animes-revision-portadas", "5"); } catch (e) {}
     try { localStorage.removeItem("mis-animes-revision-hechos"); } catch (e) {}
+    juntarRepetidos().catch(() => {});
     if (arreglados.length) {
       try { fotoDiversion(); } catch (e) {} // no cuenta como episodios vistos hoy
       guardar(); dibujarSinSaltar();
@@ -4974,6 +4986,7 @@ One Piece 1100/1155"></textarea>
       fallo = true;
     }
     if (cambios) { rellenarVistos(false); try { fotoDiversion(); } catch (e) {} guardar(); dibujar(); }
+    juntarRepetidos().catch(() => {});
     setTimeout(completarHorariosSemanales, 2000); // horarios semanales para los que no tienen fecha
     if (repetirActualizar) { repetirActualizar = false; setTimeout(() => actualizarEpisodios(false), 1500); }
     boton.classList.remove("girando");
@@ -5120,7 +5133,7 @@ One Piece 1100/1155"></textarea>
     try { localStorage.setItem(CLAVE, JSON.stringify(animes)); } catch (e) {}
     try { fotoDiversion(); resumenAnioBoton(); } catch (e) {} // cambios de otro aparato: sin confeti ni registro aquí
     dibujar();
-    setTimeout(() => { try { rellenarVistos(); } catch (e) {} }, 500);
+    setTimeout(() => { try { rellenarVistos(); } catch (e) {} juntarRepetidos().catch(() => {}); }, 500);
   }
 
   // Cuando inicias sesión, decide qué lista usar
@@ -5394,6 +5407,114 @@ One Piece 1100/1155"></textarea>
     try { localStorage.setItem(CLAVE_REGISTRO, JSON.stringify(registro)); } catch (e) {}
   }
 
+  // ---------- 🧹 Juntar animes repetidos ----------
+  // Un mismo anime apuntado dos veces (por ejemplo «Shingeki no Kyojin» y «Attack on Titan»): si los dos son el mismo
+  // anime en AniList o MyAnimeList (o se llaman igual), se quedan en uno solo sin perder nada.
+  const RANGO_ESTADO = { visto: 5, viendo: 4, pausado: 3, dejado: 2, pendiente: 1 };
+  function mismoAnime(a, b) {
+    if (a.anilistId && b.anilistId) return a.anilistId === b.anilistId;
+    if (a.malId && b.malId) return a.malId === b.malId;
+    if (a.kitsuId && b.kitsuId) return a.kitsuId === b.kitsuId;
+    return normTitulo(a.nombre) !== "" && normTitulo(a.nombre) === normTitulo(b.nombre);
+  }
+  function fusionar(grupo) {
+    // Se queda el nombre del que tenías desde antes; el resto de datos, lo mejor de cada uno
+    const orden = [...grupo].sort((x, y) => (x.agregado || 0) - (y.agregado || 0));
+    const base = orden[0];
+    const r = { ...base };
+    const conDatos = grupo.find(x => x.anilistId) || grupo.find(x => x.malId) || base;
+    ["anilistId", "malId", "kitsuId", "imagen", "total", "enEmision", "enDescanso", "emitidos", "proximoEp", "emisionSemanal", "semanalRevisado"]
+      .forEach(c => { if (conDatos[c] !== undefined && conDatos[c] !== "" && conDatos[c] !== null) r[c] = conDatos[c]; });
+    r.estado = grupo.reduce((m, x) => (RANGO_ESTADO[x.estado] || 0) > (RANGO_ESTADO[m] || 0) ? x.estado : m, base.estado);
+    const num = v => parseInt(v) || 0;
+    r.vistos = Math.max(...grupo.map(x => num(x.vistos))) || base.vistos || "";
+    r.total = Math.max(...grupo.map(x => num(x.total))) || r.total || "";
+    const nota = grupo.map(x => x.nota).find(v => v !== "" && v != null && !isNaN(parseFloat(v)));
+    r.nota = nota !== undefined ? nota : "";
+    r.favorito = grupo.some(x => x.favorito);
+    r.comentario = [...new Set(grupo.map(x => (x.comentario || "").trim()).filter(Boolean))].join(" · ");
+    const inicios = grupo.map(x => x.inicio).filter(Boolean).sort(), fines = grupo.map(x => x.fin).filter(Boolean).sort();
+    r.inicio = inicios[0] || ""; r.fin = fines[fines.length - 1] || "";
+    r.agregado = Math.min(...grupo.map(x => x.agregado || Infinity)); if (!isFinite(r.agregado)) delete r.agregado;
+    const uv = Math.max(...grupo.map(x => x.ultimoVisto || 0)); if (uv) r.ultimoVisto = uv;
+    const duelista = grupo.reduce((m, x) => (x.duelos || 0) > (m.duelos || 0) ? x : m, base);
+    if (duelista.duelos) { r.elo = duelista.elo; r.duelos = duelista.duelos; }
+    const desc = [...new Set(grupo.flatMap(x => x.secuelasDescartadas || []))]; if (desc.length) r.secuelasDescartadas = desc.slice(-50);
+    r.secuela = grupo.map(x => x.secuela).find(Boolean) || null;
+    if (r.estado !== "pendiente") r.prioridad = ""; else r.prioridad = grupo.map(x => x.prioridad).find(Boolean) || "";
+    if (r.estado !== "pausado" && r.estado !== "dejado") r.motivo = ""; else r.motivo = grupo.map(x => x.motivo).find(Boolean) || "";
+    if (r.estado === "visto" && num(r.total)) r.vistos = num(r.total);
+    if (r.estado === "pendiente") r.nota = "";
+    return r;
+  }
+  // Pares que dijiste que NO son el mismo (con «Deshacer»)
+  const claveNoJuntar = (x, y) => [normTitulo(x.nombre), normTitulo(y.nombre)].sort().join("|");
+  function leerNoJuntar() { try { return new Set(JSON.parse(localStorage.getItem("mis-animes-no-juntar")) || []); } catch (e) { return new Set(); } }
+  let juntando = false;
+  async function juntarRepetidos(avisarAlFinal = true) {
+    if (juntando) return 0;
+    juntando = true;
+    try {
+      const noJuntar = leerNoJuntar();
+      // 1) Posibles repetidos: mismo número de AniList / MyAnimeList / Kitsu, o mismo nombre
+      const grupos = [], usados = new Set();
+      animes.forEach((a, i) => {
+        if (usados.has(i)) return;
+        const g = [a]; usados.add(i);
+        for (let j = i + 1; j < animes.length; j++) {
+          if (usados.has(j)) continue;
+          if (g.some(x => mismoAnime(x, animes[j]) && !noJuntar.has(claveNoJuntar(x, animes[j])))) { g.push(animes[j]); usados.add(j); }
+        }
+        if (g.length > 1) grupos.push(g);
+      });
+      if (!grupos.length) return 0;
+      // 2) Si se llaman distinto, se comprueba que los dos nombres sean de verdad títulos de ese anime
+      //    (por si alguno se enlazó mal al importar y en realidad son animes distintos)
+      const necesitan = grupos.filter(g => new Set(g.map(x => normTitulo(x.nombre))).size > 1);
+      const titulos = new Map();
+      if (necesitan.length) {
+        const al = [...new Set(necesitan.flat().map(x => x.anilistId).filter(Boolean))].slice(0, 50);
+        const mal = [...new Set(necesitan.flat().filter(x => !x.anilistId).map(x => x.malId).filter(Boolean))].slice(0, 50);
+        try {
+          const d = await consultaAniList(`query ($al: [Int], $mal: [Int]) {
+            a: Page(perPage: 50) { media(id_in: $al, type: ANIME) { id idMal ${CAMPOS_TITULO} } }
+            b: Page(perPage: 50) { media(idMal_in: $mal, type: ANIME) { id idMal ${CAMPOS_TITULO} } } }`,
+            { al: al.length ? al : [0], mal: mal.length ? mal : [0] });
+          [...((d.a && d.a.media) || []), ...((d.b && d.b.media) || [])].forEach(m => {
+            titulos.set("al" + m.id, titulosAL(m)); if (m.idMal) titulos.set("mal" + m.idMal, titulosAL(m));
+          });
+        } catch (e) { /* sin conexión: hoy solo se juntan los que se llaman igual */ }
+      }
+      const repetidos = [];
+      grupos.forEach(g => {
+        const t = titulos.get("al" + (g.find(x => x.anilistId) || {}).anilistId) || titulos.get("mal" + (g.find(x => x.malId) || {}).malId);
+        const encaja = x => g.every(y => normTitulo(y.nombre) === normTitulo(x.nombre)) || (t && parecidoTitulo(x.nombre, t) >= 0.5);
+        const buenos = g.filter(encaja);
+        if (buenos.length > 1) repetidos.push(buenos);
+      });
+      if (!repetidos.length) return 0;
+      const antes = animes.map(x => ({ ...x }));
+      const quitar = new Set(repetidos.flat());
+      const nuevos = repetidos.map(fusionar);
+      animes = [...animes.filter(x => !quitar.has(x)), ...nuevos];
+      try { fotoDiversion(); } catch (e) {}
+      guardar(); dibujarSinSaltar();
+      if (avisarAlFinal) {
+        const nombres = repetidos.map(g => g.map(x => x.nombre));
+        const ej = nombres.slice(0, 2).map(n => `«${n.join("» y «")}»`).join(", ");
+        avisar(`🧹 He juntado ${repetidos.length === 1 ? "un anime repetido" : repetidos.length + " animes repetidos"}: ${ej}${repetidos.length > 2 ? "…" : ""}`, "ok", {
+          texto: "Deshacer", accion: () => {
+            const nj = leerNoJuntar();
+            repetidos.forEach(g => g.forEach((x, i) => g.slice(i + 1).forEach(y => nj.add(claveNoJuntar(x, y)))));
+            try { localStorage.setItem("mis-animes-no-juntar", JSON.stringify([...nj].slice(-500))); } catch (e) {}
+            animes = antes; try { fotoDiversion(); } catch (e) {} guardar(); dibujarSinSaltar();
+            avisar("Vale, los he dejado separados y no los volveré a juntar.", "info");
+          } });
+      }
+      return repetidos.length;
+    } finally { juntando = false; }
+  }
+
   // Animes en Visto con «0 de 24 episodios»: si están en Visto, es que los viste todos
   // (no cuenta como episodios vistos hoy, ni para la racha ni para los logros de un día)
   function rellenarVistos(guardarYa = true) {
@@ -5640,6 +5761,7 @@ One Piece 1100/1155"></textarea>
 
   fotoDiversion();
   rellenarVistos();
+  setTimeout(() => { juntarRepetidos().catch(e => console.warn(e)); }, 4000);
   revisarLogros();
   pintarRacha();
   setInterval(() => { if (!document.hidden) pintarRacha(); }, 10 * 60 * 1000); // por si pasa la medianoche con la página abierta
