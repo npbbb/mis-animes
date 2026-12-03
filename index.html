@@ -1231,6 +1231,9 @@
   .elegir-op small { display: block; margin-top: 3px; font-size: 11px; color: var(--t3); }
   .elegir-msg { grid-column: 1 / -1; text-align: center; color: var(--t3); padding: 24px 8px; }
 
+  .ya-termino { align-self: flex-start; width: auto; justify-self: start; margin: 4px 0 0; padding: 3px 10px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 600;
+    color: var(--ac-claro); background: rgba(var(--ac-rgb),.1); border: 1px solid rgba(var(--ac-rgb),.35); vertical-align: 1px; }
+  .ya-termino:hover { background: rgba(var(--ac-rgb),.2); }
   /* Banda de «Sin conexión» */
   .sin-conexion {
     position: sticky; top: 0; z-index: 13; margin: 0 0 10px; padding: 8px 14px; text-align: center;
@@ -1853,6 +1856,7 @@ One Piece 1100/1155"></textarea>
         </div>
         <div class="barra-progreso"><div id="fichaProgreso"></div></div>
         <span class="info-ep" id="fichaInfoEp"></span>
+        <button type="button" class="ya-termino" id="fichaYaTermino" hidden title="Si ya acabó pero aquí sigue saliendo como en emisión">¿Ya terminó?</button>
       </label>
 
       <!-- Pausado y Lo dejé: motivo -->
@@ -2040,6 +2044,7 @@ One Piece 1100/1155"></textarea>
     if (["alta", "media", "baja"].includes(a.prioridad)) limpio.prioridad = a.prioridad;
     const motivo = limpioTexto(a.motivo, 60).trim();
     if (motivo) limpio.motivo = motivo;
+    if (a.emisionManual === "terminado") limpio.emisionManual = "terminado";
     const elo = Number(a.elo), duelos = Number(a.duelos);
     if (Number.isFinite(elo) && elo >= 100 && elo <= 4000) limpio.elo = Math.round(elo);
     if (Number.isInteger(duelos) && duelos > 0 && duelos < 100000) limpio.duelos = duelos;
@@ -2477,6 +2482,7 @@ One Piece 1100/1155"></textarea>
     if (em && d.enEmision) infoEp.push(`${em} episodios emitidos`);
     if (fichaProx) infoEp.push(textoCuentaAtras(fichaProx, true));
     f("fichaInfoEp").textContent = infoEp.join(" · ");
+    f("fichaYaTermino").hidden = !(d.enEmision || d.enDescanso);
   }
 
   const COLORES_ESTADO = { viendo: "#4dabf7", pendiente: "#fcc419", pausado: "#b197fc", visto: "#51cf66", dejado: "#adb5bd" };
@@ -2794,6 +2800,18 @@ One Piece 1100/1155"></textarea>
   }
 
   // Hace una petición con tiempo máximo de espera (para que no se quede colgada)
+  // Kitsu a veces se queda con «en emisión» aunque la serie ya acabó (por ejemplo, series coreanas que casi nadie actualiza).
+  // Si empezó hace tanto que todos sus episodios (uno por semana) ya habrían salido, y no hay fecha del siguiente, se da por terminada.
+  function kitsuSigueEnEmision(at) {
+    if (!at || at.status !== "current") return false;
+    if (at.nextRelease) return true;
+    if (at.endDate && new Date(at.endDate) < new Date()) return false;
+    if (at.startDate && at.episodeCount) {
+      const fin = new Date(at.startDate).getTime() + (at.episodeCount * 7 + 21) * 86400000;
+      if (Date.now() > fin) return false;
+    }
+    return true;
+  }
   async function pedir(url, opciones = {}, segundos = 7) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), segundos * 1000);
@@ -2856,7 +2874,7 @@ One Piece 1100/1155"></textarea>
           tipo: (at.subtype || "").toUpperCase() === "TV" ? "TV" : (at.subtype || ""),
           episodios: at.episodeCount || "",
           nota: at.averageRating ? (parseFloat(at.averageRating) / 10).toFixed(1) : "",
-          kitsuId: k.id || null, enEmision: at.status === "current"
+          kitsuId: k.id || null, enEmision: kitsuSigueEnEmision(at)
         };
       });
   }
@@ -4404,7 +4422,7 @@ One Piece 1100/1155"></textarea>
         const at = x.attributes, img = at.posterImage || {};
         deAniList.push({ id: null, kitsuId: parseInt(x.id) || null, idMal: mal, format: at.subtype === "TV" ? "TV" : (at.subtype || "").toUpperCase(),
           seasonYear: at.startDate ? parseInt(at.startDate) : null, episodes: at.episodeCount || null, popularity: at.userCount || 0,
-          status: at.status === "current" ? "RELEASING" : "FINISHED", nextAiringEpisode: null,
+          status: kitsuSigueEnEmision(at) ? "RELEASING" : "FINISHED", nextAiringEpisode: null,
           title: { romaji: at.canonicalTitle, english: (at.titles && at.titles.en) || null, native: (at.titles && at.titles.ja_jp) || null },
           synonyms: [...Object.values(at.titles || {}), ...(at.abbreviatedTitles || [])],
           coverImage: { large: img.large || img.medium || img.original || "" } });
@@ -4465,9 +4483,14 @@ One Piece 1100/1155"></textarea>
     if (m.idMal) anime.malId = m.idMal;
     if (m.episodes) anime.total = m.episodes;
     anime.enEmision = m.status === "RELEASING" || m.status === "HIATUS";
+    if (anime.emisionManual === "terminado") {
+      if (m.nextAiringEpisode) delete anime.emisionManual; // AniList tiene fecha del próximo: vuelve a estar en emisión de verdad
+      else anime.enEmision = false;
+    }
     // Descanso: sigue en emisión pero sin fecha del próximo episodio
     // Descanso: solo cuando AniList dice que está parado. Si solo falta la fecha, se calcula con el horario semanal.
     anime.enDescanso = m.status === "HIATUS";
+    if (anime.emisionManual === "terminado") anime.enDescanso = false;
     // En emisión sin fecha: no se sabe cuántos han salido, se deja lo que había
     anime.emitidos = anime.enEmision
       ? (m.nextAiringEpisode ? m.nextAiringEpisode.episode - 1 : (anime.emitidos || ""))
@@ -4781,7 +4804,8 @@ One Piece 1100/1155"></textarea>
           if (mal && !r.malId) r.malId = parseInt(mal.attributes.externalId) || null;
           if (!r.imagen) r.imagen = img.medium || img.small || img.original || "";
           if (at.episodeCount) r.total = at.episodeCount;
-          r.enEmision = at.status === "current";
+          r.enEmision = kitsuSigueEnEmision(at);
+          if (!r.enEmision && at.episodeCount) r.emitidos = at.episodeCount;
         });
         else noEsta(an, "Kitsu", !d);
         await espera(300);
@@ -4920,6 +4944,45 @@ One Piece 1100/1155"></textarea>
     }
   }
   setTimeout(() => revisarPortadas(), 8000);
+
+  // ---------- 📡 ¿Siguen en emisión los que solo están en Kitsu? ----------
+  async function revisarEmisionKitsu() {
+    if (!navigator.onLine) return;
+    const lista = animes.filter(a => a.enEmision && a.kitsuId && !a.anilistId);
+    let cambios = 0;
+    for (const a of lista) {
+      if (a.emisionManual === "terminado") { a.enEmision = false; a.enDescanso = false; a.proximoEp = null; cambios++; continue; }
+      try {
+        const r = await pedir("https://kitsu.app/api/edge/anime/" + a.kitsuId, {}, 12);
+        if (!r.ok) continue;
+        const at = ((await r.json()).data || {}).attributes;
+        if (!at) continue;
+        if (at.episodeCount && !parseInt(a.total)) { a.total = at.episodeCount; cambios++; }
+        if (!kitsuSigueEnEmision(at)) {
+          a.enEmision = false; a.enDescanso = false; a.proximoEp = null;
+          if (at.episodeCount) { a.total = at.episodeCount; a.emitidos = at.episodeCount; }
+          cambios++;
+        } else if (at.nextRelease) {
+          const fecha = new Date(at.nextRelease).getTime();
+          if (fecha > Date.now()) { a.proximoEp = { episodio: (parseInt(a.emitidos) || 0) + 1, fecha }; cambios++; }
+        }
+      } catch (e) {}
+      await espera(400);
+    }
+    if (cambios) { try { fotoDiversion(); } catch (e) {} guardar(); dibujarSinSaltar(); }
+  }
+  setTimeout(() => revisarEmisionKitsu(), 10000);
+  setInterval(() => { if (!document.hidden) revisarEmisionKitsu(); }, 6 * 60 * 60 * 1000);
+
+  // Botón «¿Ya terminó?» en la ventana del anime (para cuando ninguna web lo ha actualizado)
+  document.getElementById("fichaYaTermino").addEventListener("click", () => {
+    const total = parseInt(f("fichaTotal").value) || parseInt((fichaDatos || {}).total) || "";
+    fichaExtra = { ...fichaExtra, enEmision: false, enDescanso: false, proximoEp: null, emisionManual: "terminado", emitidos: total || (fichaDatos || {}).emitidos || "" };
+    fichaDatos = { ...(fichaDatos || {}), ...fichaExtra };
+    fichaProx = null;
+    pintarInfoFicha();
+    avisar("✓ Marcado como terminado. Pulsa «Guardar» para quedártelo.", "ok");
+  });
 
   let actualizando = false, repetirActualizar = false;
   async function actualizarEpisodios(manual = false) {
