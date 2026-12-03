@@ -4356,9 +4356,9 @@ One Piece 1100/1155"></textarea>
     return [...res].filter(v => v.toLowerCase() !== nombre.toLowerCase()).slice(0, 3);
   }
   // Busca en AniList; si no sale nada, prueba variantes y después Kitsu (que entiende nombres «parecidos»)
-  async function buscarCandidatosAniList(texto, cuantos = 8) {
+  async function buscarCandidatosAniList(texto, cuantos = 8, urgente = false) {
     const campos = `${CAMPOS_AL} ${CAMPOS_TITULO}`;
-    const d = await consultaAniList(`query ($s: String) { Page(perPage: ${cuantos}) { media(search: $s, type: ANIME, isAdult: false) { ${campos} } } }`, { s: texto });
+    const d = await consultaAniList(`query ($s: String) { Page(perPage: ${cuantos}) { media(search: $s, type: ANIME, isAdult: false) { ${campos} } } }`, { s: texto }, urgente);
     let lista = (d && d.Page && d.Page.media) || [];
     const encaja = l => l.some(m => parecidoTitulo(texto, titulosAL(m)) >= 0.5);
     if (encaja(lista)) return lista;
@@ -4366,7 +4366,7 @@ One Piece 1100/1155"></textarea>
     if (vars.length) {
       const v = {}; vars.forEach((x, j) => { v["s" + j] = x; });
       const d2 = await consultaAniList(`query (${vars.map((_, j) => "$s" + j + ": String").join(", ")}) { ` +
-        vars.map((_, j) => `a${j}: Page(perPage: 4) { media(search: $s${j}, type: ANIME, isAdult: false) { ${campos} } }`).join(" ") + " }", v);
+        vars.map((_, j) => `a${j}: Page(perPage: 4) { media(search: $s${j}, type: ANIME, isAdult: false) { ${campos} } }`).join(" ") + " }", v, urgente);
       vars.forEach((_, j) => { ((d2 && d2["a" + j] && d2["a" + j].media) || []).forEach(m => { if (!lista.some(x => x.id === m.id)) lista.push(m); }); });
       if (encaja(lista)) return lista;
     }
@@ -4384,7 +4384,7 @@ One Piece 1100/1155"></textarea>
       const malIds = datosK.map(malDe).filter(Boolean);
       let deAniList = [];
       if (malIds.length) {
-        const d3 = await consultaAniList(`query ($m: [Int]) { Page(perPage: 10) { media(idMal_in: $m, type: ANIME) { ${campos} } } }`, { m: malIds });
+        const d3 = await consultaAniList(`query ($m: [Int]) { Page(perPage: 10) { media(idMal_in: $m, type: ANIME) { ${campos} } } }`, { m: malIds }, urgente);
         deAniList = (d3 && d3.Page && d3.Page.media) || [];
       }
       datosK.forEach(x => {
@@ -4412,7 +4412,7 @@ One Piece 1100/1155"></textarea>
       if (anime.anilistId) { q = `query ($i: Int) { Media(id: $i, type: ANIME) { ${CAMPOS_AL} } }`; v = { i: anime.anilistId }; }
       else if (anime.malId) { q = `query ($i: Int) { Media(idMal: $i, type: ANIME) { ${CAMPOS_AL} } }`; v = { i: anime.malId }; }
       else { q = `query ($s: String) { Media(search: $s, type: ANIME) { ${CAMPOS_AL} } }`; v = { s: anime.nombre }; anime.buscadoAL = true; }
-      const d = await consultaAniList(q, v);
+      const d = await consultaAniList(q, v, true);
       if (!d || !d.Media) return;
       // Por si la lista se recargó mientras tanto, se busca el anime de verdad
       const real = animes.includes(anime) ? anime : animes.find(a => (anime.anilistId && a.anilistId === anime.anilistId) || a.nombre.toLowerCase() === anime.nombre.toLowerCase());
@@ -4528,8 +4528,22 @@ One Piece 1100/1155"></textarea>
   // Esta función mira cuántas quedan y, si se acaban, espera lo que AniList diga.
   let aniListLibreEn = 0;
   let peticionesUrgentesAL = 0; // si hay alguna, la revisión en segundo plano espera
-  async function consultaAniList(query, variables) {
+  const consultaEsUrgente = false; // por defecto, ninguna consulta usa la reserva salvo que se diga
+  // AniList deja unas 30 consultas por minuto (cada «a0:, a1:…» de una consulta cuenta como una).
+  // Las tareas de fondo dejan siempre una reserva para lo que pides tú (temporadas, buscar…),
+  // que así no tiene que esperar al minuto siguiente.
+  let aniListQuedan = 30, aniListFondoLibreEn = 0;
+  const RESERVA_AL = 8;
+  async function consultaAniList(query, variables, urgente) {
+    if (urgente === undefined) urgente = peticionesUrgentesAL > 0 && consultaEsUrgente;
+    const puntos = Math.max(1, (String(query).match(/\ba\d+\s*:/g) || []).length);
     for (let intento = 0; intento < 6; intento++) {
+      if (!urgente) {
+        // De fondo: si con esta consulta se gastaría la reserva, espera al minuto siguiente
+        if (aniListQuedan - puntos < RESERVA_AL && Date.now() >= aniListFondoLibreEn) aniListFondoLibreEn = Date.now() + 61000;
+        const faltaFondo = aniListFondoLibreEn - Date.now();
+        if (faltaFondo > 0) { await espera(faltaFondo); aniListQuedan = 30; }
+      }
       const falta = aniListLibreEn - Date.now();
       if (falta > 0) await espera(falta);
       let resp;
@@ -4546,7 +4560,10 @@ One Piece 1100/1155"></textarea>
         continue;
       }
       const quedan = parseInt(resp.headers.get("x-ratelimit-remaining"));
-      if (!isNaN(quedan) && quedan < 10) aniListLibreEn = Date.now() + 61000; // descansar hasta el siguiente minuto
+      if (!isNaN(quedan)) {
+        aniListQuedan = quedan;
+        if (quedan < 2) aniListLibreEn = Date.now() + 61000; // ya no queda nada: descansar hasta el siguiente minuto
+      } else aniListQuedan = Math.max(0, aniListQuedan - puntos);
       if (resp.status >= 500) { await espera(5000); continue; }
       const json = await resp.json().catch(() => ({}));
       return json.data || {}; // si un anime no existe, AniList da error solo para ese
@@ -4785,7 +4802,7 @@ One Piece 1100/1155"></textarea>
     rej.innerHTML = '<p class="elegir-msg">Buscando…</p>';
     let lista = [];
     try {
-      lista = await buscarCandidatosAniList(texto, 12);
+      lista = await buscarCandidatosAniList(texto, 12, true);
     } catch (e) { rej.innerHTML = '<p class="elegir-msg">No se pudo buscar. Revisa la conexión y prueba otra vez.</p>'; return; }
     rej.innerHTML = "";
     if (!lista.length) { rej.innerHTML = '<p class="elegir-msg">No he encontrado nada. Prueba con otro nombre (en japonés o en inglés).</p>'; return; }
