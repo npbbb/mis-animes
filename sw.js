@@ -1,6 +1,6 @@
 // Mis animes: guarda la página en el aparato para que se abra sin internet.
 // Cambia VERSION cuando cambien los archivos básicos, para que se renueve la copia.
-const VERSION = "v29";
+const VERSION = "v30";
 const CACHE_PAGINA = "mis-animes-pagina-" + VERSION;
 const CACHE_PORTADAS = "mis-animes-portadas";   // imágenes de los animes (AniList, MyAnimeList, Kitsu)
 const MAX_PORTADAS = 600;
@@ -53,17 +53,31 @@ self.addEventListener("fetch", ev => {
   // Inicio de sesión, ajustes de Firebase y noticias: siempre directos a internet
   if (mismaWeb && (url.pathname.startsWith("/__/") || url.pathname.startsWith("/noticias/"))) return;
 
-  // La página: primero internet (así siempre tienes la última versión); sin internet, la copia
+  // La página: se abre al momento con la copia guardada en el aparato y, a la vez, se descarga la última versión.
+  // Si la descargada es distinta, se guarda y se avisa a la página («Hay una versión nueva · Actualizar»).
+  // Sin copia guardada (la primera vez), se espera a internet.
   if (pet.mode === "navigate" || (mismaWeb && (url.pathname === "/" || url.pathname === "/index.html"))) {
     ev.respondWith((async () => {
-      try {
-        const resp = await fetch(pet);
-        if (resp.ok) ev.waitUntil(guardarCopia(CACHE_PAGINA, "/", resp.clone()));
-        return resp;
-      } catch (e) {
-        const cache = await caches.open(CACHE_PAGINA);
-        return (await cache.match("/")) || Response.error();
-      }
+      const cache = await caches.open(CACHE_PAGINA);
+      const copia = await cache.match("/");
+      const textoCopia = copia ? copia.clone().text() : Promise.resolve(null); // antes de entregar la copia
+      const deInternet = (async () => {
+        try {
+          const resp = await fetch(pet, { cache: "no-store" });
+          if (resp.ok) {
+            const nueva = await resp.clone().text();
+            const vieja = await textoCopia;
+            await guardarCopia(CACHE_PAGINA, "/", resp.clone());
+            if (vieja !== null && vieja !== nueva) {
+              const clientes = await self.clients.matchAll({ type: "window" });
+              clientes.forEach(c => c.postMessage({ tipo: "nueva-version" }));
+            }
+          }
+          return resp;
+        } catch (e) { return null; }
+      })();
+      if (copia) { ev.waitUntil(deInternet); return copia; }
+      return (await deInternet) || Response.error();
     })());
     return;
   }
