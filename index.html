@@ -392,6 +392,8 @@
   li .datos { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--t3); margin-top: 2px; }
   li .datos .estrella { color: var(--amarillo-t); font-weight: 700; }
   li .datos .emision { color: var(--verde-t); }
+  li .datos .sin-estrenar { color: var(--cian-t); font-weight: 600; }
+  li .datos .estrenado { color: var(--verde-t); font-weight: 700; }
   li .datos .prio-alta { color: var(--rojo-t); font-weight: 700; }
   li .datos .prio-baja { color: var(--t4); }
   li .datos .donde { color: var(--t2); }
@@ -2045,6 +2047,7 @@ One Piece 1100/1155"></textarea>
     const motivo = limpioTexto(a.motivo, 60).trim();
     if (motivo) limpio.motivo = motivo;
     if (a.emisionManual === "terminado") limpio.emisionManual = "terminado";
+    if (a.sinEstrenar === true) { limpio.sinEstrenar = true; const e = String(a.estreno || ""); if (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(e)) limpio.estreno = e; }
     const elo = Number(a.elo), duelos = Number(a.duelos);
     if (Number.isFinite(elo) && elo >= 100 && elo <= 4000) limpio.elo = Math.round(elo);
     if (Number.isInteger(duelos) && duelos > 0 && duelos < 100000) limpio.duelos = duelos;
@@ -2196,6 +2199,10 @@ One Piece 1100/1155"></textarea>
         datos.push(`<span class="nuevos">+${n} por ver</span>`);
       }
       if (anime.nota) datos.push(`<span class="estrella">★ ${numES(Number(anime.nota), 1)}</span>`);
+      if (anime.sinEstrenar && anime.estado !== "visto" && anime.estado !== "dejado") {
+        const est = textoEstreno(anime);
+        datos.push(`<span class="${est.ya ? "estrenado" : "sin-estrenar"}">${esc(est.texto)}</span>`);
+      }
       if (anime.estado === "pendiente" && anime.prioridad === "alta") datos.push(`<span class="prio-alta">🔥 Prioridad alta</span>`);
       if (anime.estado === "pendiente" && anime.prioridad === "baja") datos.push(`<span class="prio-baja">Prioridad baja</span>`);
       if ((anime.estado === "pausado" || anime.estado === "dejado") && anime.motivo) datos.push(`<span class="motivo">${escapar(anime.motivo)}</span>`);
@@ -2223,7 +2230,10 @@ One Piece 1100/1155"></textarea>
             nombre: sec.titulo, estado: disponible ? "viendo" : "pendiente", imagen: sec.imagen,
             total: sec.episodios || "", anilistId: sec.anilistId, malId: sec.malId,
             enEmision: sec.estado === "RELEASING", emitidos: sec.proximoEp ? sec.proximoEp.episodio - 1 : "",
-            proximoEp: sec.proximoEp
+            proximoEp: sec.proximoEp,
+            sinEstrenar: sec.estado === "NOT_YET_RELEASED",
+            estreno: sec.estado === "NOT_YET_RELEASED" && sec.inicio && sec.inicio.anio
+              ? sec.inicio.anio + (sec.inicio.mes ? "-" + String(sec.inicio.mes).padStart(2, "0") + (sec.inicio.dia ? "-" + String(sec.inicio.dia).padStart(2, "0") : "") : "") : ""
           } });
         });
         // X: no me interesa (no vuelve a salir esta; si hay otra secuela, saldrá esa)
@@ -2589,7 +2599,8 @@ One Piece 1100/1155"></textarea>
     fichaEstado = datos.estado;
     fichaImagen = datos.imagen || "";
     fichaExtra = anime ? {} : { malId: datos.malId || null, anilistId: datos.anilistId || null, kitsuId: datos.kitsuId || null,
-                                enEmision: !!datos.enEmision, emitidos: datos.emitidos || "", proximoEp: datos.proximoEp || null };
+                                enEmision: !!datos.enEmision, emitidos: datos.emitidos || "", proximoEp: datos.proximoEp || null,
+                                ...(datos.sinEstrenar ? { sinEstrenar: true, estreno: datos.estreno || "" } : {}) };
     fichaDatos = datos;
     fichaProx = datos.proximoEp || null;
     pintarInfoFicha();
@@ -4331,7 +4342,7 @@ One Piece 1100/1155"></textarea>
   // Al abrir la página, pregunta a AniList cuántos episodios tiene cada anime
   // y cuántos han salido ya (si está en emisión). Así ves los episodios nuevos.
   const espera = ms => new Promise(r => setTimeout(r, ms));
-  const CAMPOS_AL = `id idMal episodes status nextAiringEpisode { episode airingAt } coverImage { large }
+  const CAMPOS_AL = `id idMal episodes status startDate { year month day } nextAiringEpisode { episode airingAt } coverImage { large }
     relations { edges { relationType node { id idMal type format status episodes title { romaji english }
       coverImage { large } startDate { year month day } nextAiringEpisode { episode airingAt } } } }`;
 
@@ -4474,6 +4485,29 @@ One Piece 1100/1155"></textarea>
     };
   }
 
+  // ---- 🗓️ Animes que todavía no se han estrenado ----
+  // estreno: "2027", "2027-01" o "2027-01-10" (lo que se sepa)
+  function ponerEstreno(anime, sinEstrenar, fecha) {
+    if (!sinEstrenar) { delete anime.sinEstrenar; delete anime.estreno; return; }
+    anime.sinEstrenar = true;
+    const f2 = fecha || {}, dos = n => String(n).padStart(2, "0");
+    anime.estreno = f2.year ? f2.year + (f2.month ? "-" + dos(f2.month) + (f2.day ? "-" + dos(f2.day) : "") : "") : "";
+  }
+  function textoEstreno(anime) {
+    const MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    const e = anime.estreno || "";
+    const [y, m, d] = e.split("-").map(Number);
+    if (y && m && d) {
+      const fecha = new Date(y, m - 1, d), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+      const dias = Math.round((fecha - hoy) / 86400000);
+      if (dias <= 0) return { ya: true, texto: "🎉 ¡Ya se ha estrenado!" };
+      const cuando = dias === 1 ? "mañana" : dias < 7 ? `en ${dias} días` : `el ${d} de ${MES[m - 1]}${y !== hoy.getFullYear() ? " de " + y : ""}`;
+      return { texto: `🗓️ Aún no se ha estrenado · sale ${cuando}` };
+    }
+    if (y && m) return { texto: `🗓️ Aún no se ha estrenado · sale en ${MES[m - 1]} de ${y}` };
+    if (y) return { texto: `🗓️ Aún no se ha estrenado · sale en ${y}` };
+    return { texto: "🗓️ Aún no se ha estrenado · sin fecha" };
+  }
   function aplicarDatosAniList(anime, m, mensajes = []) {
     if (!m) return 0;
     const antes = parseInt(anime.emitidos) || 0;
@@ -4482,6 +4516,7 @@ One Piece 1100/1155"></textarea>
     if (m.id) anime.anilistId = m.id;
     if (m.idMal) anime.malId = m.idMal;
     if (m.episodes) anime.total = m.episodes;
+    ponerEstreno(anime, m.status === "NOT_YET_RELEASED", m.startDate);
     anime.enEmision = m.status === "RELEASING" || m.status === "HIATUS";
     if (anime.emisionManual === "terminado") {
       if (m.nextAiringEpisode) delete anime.emisionManual; // AniList tiene fecha del próximo: vuelve a estar en emisión de verdad
@@ -4805,7 +4840,8 @@ One Piece 1100/1155"></textarea>
           if (!r.imagen) r.imagen = img.medium || img.small || img.original || "";
           if (at.episodeCount) r.total = at.episodeCount;
           r.enEmision = kitsuSigueEnEmision(at);
-          if (!r.enEmision && at.episodeCount) r.emitidos = at.episodeCount;
+          if (!r.enEmision && at.episodeCount && at.status !== "upcoming" && at.status !== "unreleased") r.emitidos = at.episodeCount;
+          if (at.status === "upcoming" || at.status === "unreleased") { r.sinEstrenar = true; r.estreno = /^\d{4}-\d{2}-\d{2}$/.test(at.startDate || "") ? at.startDate : ""; }
         });
         else noEsta(an, "Kitsu", !d);
         await espera(300);
