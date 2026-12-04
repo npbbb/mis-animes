@@ -1105,6 +1105,7 @@
 
   /* Duelo de animes */
   .boton-duelo { margin-top: 10px; }
+  .boton-duelo.en-extras { margin-top: 0; }
   .duelo-ficha { max-width: 560px; }
   .duelo-pestanas { display: flex; gap: 6px; padding: 14px 18px 0; }
   .duelo-pestanas button { flex: 1; padding: 9px; border-radius: 12px; border: 1px solid var(--borde); background: var(--sup1); color: var(--t3); font: inherit; font-weight: 600; cursor: pointer; }
@@ -1530,11 +1531,6 @@
         <span class="lg-txt">Tu año en anime<small id="anioResumen">Tu resumen del año</small></span>
         <span class="anio-ver">Ver ›</span>
       </button>
-      <button type="button" class="boton-logros boton-duelo" id="abrirDuelo">
-        <span class="trofeo">⚔️</span>
-        <span class="lg-txt">Duelo de animes<small id="dueloResumen">Elige tu favorito de dos en dos</small></span>
-        <span class="anio-ver">Jugar ›</span>
-      </button>
     </div>
   </section>
 
@@ -1577,6 +1573,11 @@
       <p>Cosas para darle vidilla a la página. Puedes quitarlas cuando quieras.</p>
     </div>
     <div class="extras-opciones">
+      <button type="button" class="boton-logros boton-duelo en-extras" id="abrirDuelo">
+        <span class="trofeo">⚔️</span>
+        <span class="lg-txt">Duelo de animes<small id="dueloResumen">Elige tu favorito de dos en dos</small></span>
+        <span class="anio-ver">Jugar ›</span>
+      </button>
       <button type="button" class="interruptor" id="swMascota" role="switch" aria-checked="true">
         <span class="sw-txt"><b>🐱 Mikan, tu gato</b><small>Reacciona cuando ves episodios</small></span><span class="sw-bola"></span>
       </button>
