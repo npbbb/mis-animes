@@ -408,8 +408,11 @@
   li .datos .emision { color: var(--verde-t); }
   li .datos .sin-estrenar { color: var(--cian-t); font-weight: 600; }
   li .datos .estrenado { color: var(--verde-t); font-weight: 700; }
-  li .datos .prio-alta { color: var(--rojo-t); font-weight: 700; }
-  li .datos .prio-baja { color: var(--t4); }
+  /* Carteles de prioridad (Pendiente) */
+  li .datos .prio { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+  li .datos .prio-alta { color: #fff; background: linear-gradient(90deg, #e03131, #f76707); box-shadow: 0 0 10px rgba(240,62,62,.35); }
+  li .datos .prio-media { color: #2b1d00; background: linear-gradient(90deg, #fcc419, #ffa94d); box-shadow: 0 0 10px rgba(252,196,25,.3); }
+  li .datos .prio-baja { color: #fff; background: linear-gradient(90deg, #4dabf7, #7950f2); box-shadow: 0 0 10px rgba(77,171,247,.3); }
   li .datos .donde { color: var(--t2); }
   li .datos .motivo { color: var(--t3); font-style: italic; }
   li .datos .descanso { color: var(--naranja-t); }
@@ -2154,10 +2157,9 @@ One Piece 1100/1155"></textarea>
     let delGrupo = ordenar(buscando
       ? animes.filter(a => coincide(a.nombre, textoFiltro))
       : animes.filter(a => estado.id === "favoritos" ? a.favorito : a.estado === estado.id));
-    // En Pendiente: primero la prioridad alta, luego media y baja (dentro de cada una, el orden elegido)
+    // En Pendiente: siempre por orden alfabético (la prioridad se ve en su cartel)
     if (!buscando && estado.id === "pendiente") {
-      const peso = a => ({ alta: 0, media: 1, baja: 2 })[a.prioridad] ?? 1;
-      delGrupo = delGrupo.sort((a, b) => peso(a) - peso(b));
+      delGrupo = delGrupo.sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base", numeric: true }));
     }
 
     if (irAAnime) { panelAbierto = true; irAAnime = null; } // al añadir, se abre para verlo
@@ -2255,8 +2257,9 @@ One Piece 1100/1155"></textarea>
         const est = textoEstreno(anime);
         datos.push(`<span class="${est.ya ? "estrenado" : "sin-estrenar"}">${esc(est.texto)}</span>`);
       }
-      if (anime.estado === "pendiente" && anime.prioridad === "alta") datos.push(`<span class="prio-alta">🔥 Prioridad alta</span>`);
-      if (anime.estado === "pendiente" && anime.prioridad === "baja") datos.push(`<span class="prio-baja">Prioridad baja</span>`);
+      if (anime.estado === "pendiente" && anime.prioridad === "alta") datos.push(`<span class="prio prio-alta">🔥 Prioridad alta</span>`);
+      if (anime.estado === "pendiente" && anime.prioridad === "media") datos.push(`<span class="prio prio-media">📌 Prioridad media</span>`);
+      if (anime.estado === "pendiente" && anime.prioridad === "baja") datos.push(`<span class="prio prio-baja">💤 Prioridad baja</span>`);
       if ((anime.estado === "pausado" || anime.estado === "dejado") && anime.motivo) datos.push(`<span class="motivo">${escapar(anime.motivo)}</span>`);
       if (anime.comentario) datos.push("💬");
       if (datos.length) {
