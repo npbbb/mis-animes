@@ -1271,6 +1271,23 @@
     .portada-inicio span { margin-top: 4px; font-size: clamp(15px, 4.5vw, 22px); font-weight: 700; color: #e2daff; text-shadow: 0 2px 5px rgba(0,0,0,.6); }
     .portada-inicio.fuera { opacity: 0; transform: scale(1.04); pointer-events: none; }
   }
+  /* Flechita para subir arriba del todo */
+  .subir-arriba {
+    position: fixed; right: 16px; bottom: 18px; z-index: 11; width: 50px; height: 50px; border-radius: 50%; cursor: pointer; padding: 0;
+    display: grid; place-items: center; color: var(--ac-boton-texto); background: var(--ac-boton);
+    border: 2px solid rgba(var(--ac-rgb),.6); box-shadow: 0 10px 24px -6px rgba(0,0,0,.8), 0 0 0 4px rgba(var(--ac-rgb),.15);
+    opacity: 0; transform: translateY(20px) scale(.8); pointer-events: none; transition: opacity .25s, transform .25s, bottom .25s;
+  }
+  .subir-arriba svg { width: 24px; height: 24px; }
+  .subir-arriba.visible { opacity: 1; transform: none; pointer-events: auto; }
+  .subir-arriba:hover { transform: translateY(-2px); }
+  body:has(.barra-seleccion.visible) .subir-arriba { bottom: 92px; }
+  @media (max-width: 700px) {
+    .subir-arriba { right: 12px; bottom: 12px; width: 46px; height: 46px; }
+    body:has(.aviso-flotante.visible) .subir-arriba { bottom: 96px; }
+    body:has(.barra-seleccion.visible) .subir-arriba { bottom: 110px; }
+  }
+
   /* Banda de «Sin conexión» */
   .sin-conexion {
     position: sticky; top: 0; z-index: 13; margin: 0 0 10px; padding: 8px 14px; text-align: center;
@@ -1770,6 +1787,9 @@ One Piece 1100/1155"></textarea>
     <div class="ficha-botones"><button type="button" class="cancelar" id="elegirCerrar">Cancelar</button></div>
   </div>
 </div>
+<button type="button" class="subir-arriba" id="subirArriba" aria-label="Subir arriba del todo" title="Subir arriba del todo">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
 <canvas class="lienzo-confeti" id="lienzoConfeti" hidden></canvas>
 <!-- Mascota: Mikan, el gato naranja -->
 <div class="mascota" id="mascota" hidden>
@@ -6367,6 +6387,17 @@ One Piece 1100/1155"></textarea>
   arrancarEstacion();
   resumenAnioBoton();
   setTimeout(() => { if (!revisarCumpleanos()) avisoResumenAnio(); }, 1500);
+
+  // ---------- ⬆️ Subir arriba del todo ----------
+  const botonSubir = document.getElementById("subirArriba");
+  const mirarSubir = () => botonSubir.classList.toggle("visible", window.scrollY > Math.max(600, innerHeight * 0.9));
+  addEventListener("scroll", mirarSubir, { passive: true });
+  addEventListener("resize", mirarSubir);
+  botonSubir.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    botonSubir.blur();
+  });
+  mirarSubir();
 
   // ---------- ✨ Versión nueva descargada en segundo plano ----------
   if ("serviceWorker" in navigator) {
