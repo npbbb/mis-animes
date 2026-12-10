@@ -1311,6 +1311,35 @@
     color: var(--t1); background: var(--sup2); border: 1px solid var(--borde); }
   .calificar-fav[aria-pressed="true"] { filter: none; opacity: 1; color: var(--t0); border-color: #f783ac; background: rgba(247,131,172,.15); }
 
+  /* Más temporadas */
+  .secuela .ver-todas-secuelas { flex-basis: 100%; margin-top: 4px; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; font-size: 12.5px;
+    color: var(--ac-claro); text-decoration: underline; text-underline-offset: 2px; text-align: left; }
+  .cadena-ficha { max-width: 560px; }
+  .cadena-cabeza { padding: 18px 18px 6px; }
+  .cadena-cabeza h3 { margin: 2px 0 4px; font-size: 20px; color: var(--t0); }
+  .cadena-sub { margin: 0; font-size: 13px; color: var(--t3); }
+  .cadena-lista { padding: 8px 14px; max-height: 60vh; overflow-y: auto; display: grid; gap: 8px; }
+  .cadena-msg { text-align: center; color: var(--t3); padding: 24px 8px; }
+  .cadena-fila { display: grid; grid-template-columns: 22px 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px; border-radius: 14px; background: var(--sup1); border: 1px solid var(--borde); }
+  .cadena-fila.vista { opacity: .55; }
+  .cadena-num { text-align: center; font-weight: 800; color: var(--t4); font-size: 13px; }
+  .cadena-img { width: 44px; height: 60px; border-radius: 8px; overflow: hidden; background: var(--sup0); display: grid; place-items: center; color: var(--ac-suave); font-weight: 800; }
+  .cadena-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cadena-info b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; color: var(--t0); line-height: 1.25; }
+  .cadena-det { margin-top: 4px; font-size: 12px; color: var(--t3); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .cadena-tipo { padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff; }
+  .cadena-tipo.t-tv, .cadena-tipo.t-tv_short, .cadena-tipo.t-ona { background: #1c7ed6; }
+  .cadena-tipo.t-movie { background: #e8590c; }
+  .cadena-tipo.t-ova { background: #7048e8; }
+  .cadena-tipo.t-special { background: #0c8599; }
+  .cadena-tipo.t-otro { background: #495057; }
+  .cadena-accion button { padding: 7px 12px; border-radius: 10px; border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700;
+    color: var(--ac-boton-texto); background: var(--ac-boton); white-space: nowrap; }
+  .cadena-ya { font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--t3); }
+  .cadena-ya.e-visto { color: var(--verde-t); }
+  .cadena-ya.e-viendo { color: var(--ac-claro); }
+  .cadena-ya.e-pendiente { color: var(--amarillo-t); }
+
   /* Banda de «Sin conexión» */
   .sin-conexion {
     position: sticky; top: 0; z-index: 13; margin: 0 0 10px; padding: 8px 14px; text-align: center;
@@ -1835,6 +1864,20 @@ One Piece 1100/1155"></textarea>
     </div>
   </div>
 </div>
+<div class="fondo-ficha" id="fondoCadena">
+  <div class="ficha cadena-ficha" role="dialog" aria-modal="true" aria-labelledby="cadenaTitulo">
+    <div class="cadena-cabeza">
+      <p class="ficha-modo">📺 Más temporadas de</p>
+      <h3 id="cadenaTitulo"></h3>
+      <p class="cadena-sub">Todo lo que viene después, en el orden en que salió.</p>
+    </div>
+    <div class="cadena-lista" id="cadenaLista"></div>
+    <div class="ficha-botones">
+      <button type="button" class="cancelar" id="cadenaCerrar">Cerrar</button>
+      <button type="button" class="guardar" id="cadenaTodas" hidden>+ Añadir todas</button>
+    </div>
+  </div>
+</div>
 <canvas class="lienzo-confeti" id="lienzoConfeti" hidden></canvas>
 <!-- Mascota: Mikan, el gato naranja -->
 <div class="mascota" id="mascota" hidden>
@@ -2167,6 +2210,14 @@ One Piece 1100/1155"></textarea>
     const motivo = limpioTexto(a.motivo, 60).trim();
     if (motivo) limpio.motivo = motivo;
     if (a.emisionManual === "terminado") limpio.emisionManual = "terminado";
+    if (a.cadena && Array.isArray(a.cadena.items)) {
+      const it = a.cadena.items.slice(0, 30).map(x => ({
+        anilistId: Number.isInteger(x.anilistId) ? x.anilistId : null, malId: Number.isInteger(x.malId) ? x.malId : null,
+        titulo: limpioTexto(x.titulo, 160), formato: limpioTexto(x.formato, 12), episodios: Number.isInteger(x.episodios) ? x.episodios : null,
+        estado: limpioTexto(x.estado, 20), fecha: /^\d{4}(-\d{2}(-\d{2})?)?$/.test(x.fecha || "") ? x.fecha : "",
+        imagen: /^https:\/\//.test(x.imagen || "") ? String(x.imagen).slice(0, 400) : "" })).filter(x => x.anilistId && x.titulo);
+      limpio.cadena = { t: Number(a.cadena.t) || Date.now(), items: it };
+    }
     if (a.sinEstrenar === true) { limpio.sinEstrenar = true; const e = String(a.estreno || ""); if (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(e)) limpio.estreno = e; }
     const elo = Number(a.elo), duelos = Number(a.duelos);
     if (Number.isFinite(elo) && elo >= 100 && elo <= 4000) limpio.elo = Math.round(elo);
@@ -2333,7 +2384,20 @@ One Piece 1100/1155"></textarea>
         nombreCaja.appendChild(d);
       }
       // Aviso de nueva temporada con botón para añadirla
-      if (anime.secuela && anime.estado !== "dejado") {
+      const porVerCadena = faltanDeCadena(anime);
+      if (porVerCadena.length && anime.estado !== "dejado" && anime.estado !== "pendiente") {
+        const caja = document.createElement("div");
+        caja.className = "secuela mas-temporadas";
+        const tx = document.createElement("span");
+        const nuevas = porVerCadena.filter(x => !x.enLista).length;
+        tx.textContent = `📺 Más temporadas · ${porVerCadena.length} por ver` + (nuevas ? ` (${nuevas} sin añadir)` : "");
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "anadir-secuela"; btn.textContent = "Ver todas";
+        btn.addEventListener("click", ev => { ev.stopPropagation(); abrirCadena(anime); });
+        caja.append(tx, btn);
+        caja.addEventListener("click", ev => ev.stopPropagation());
+        nombreCaja.appendChild(caja);
+      } else if (anime.secuela && anime.estado !== "dejado" && !(anime.cadena && anime.cadena.items.length) && !esParteDeOtraCadena(anime)) {
         const sec = anime.secuela;
         const caja = document.createElement("div");
         caja.className = "secuela";
@@ -2346,6 +2410,7 @@ One Piece 1100/1155"></textarea>
         btn.addEventListener("click", ev => {
           ev.stopPropagation();
           const disponible = textoSecuela(sec) === "ya disponible";
+          fichaOrigenCadena = anime;
           abrirFicha({ nuevo: {
             nombre: sec.titulo, estado: disponible ? "viendo" : "pendiente", imagen: sec.imagen,
             total: sec.episodios || "", anilistId: sec.anilistId, malId: sec.malId,
@@ -2372,7 +2437,10 @@ One Piece 1100/1155"></textarea>
             guardar(); dibujar();
           } });
         });
-        caja.append(tx, btn, cerrar);
+        const verTodas = document.createElement("button");
+        verTodas.type = "button"; verTodas.className = "ver-todas-secuelas"; verTodas.textContent = "Ver todas las temporadas";
+        verTodas.addEventListener("click", ev => { ev.stopPropagation(); abrirCadena(anime); });
+        caja.append(tx, btn, cerrar, verTodas);
         caja.addEventListener("click", ev => ev.stopPropagation());
         nombreCaja.appendChild(caja);
       }
@@ -2713,7 +2781,9 @@ One Piece 1100/1155"></textarea>
     }
   }
 
+  let fichaOrigenCadena = null; // anime desde cuyo cartel se está añadiendo una temporada
   function abrirFicha({ anime = null, nuevo = null }) {
+    if (!nuevo) fichaOrigenCadena = null;
     fichaAnime = anime;
     const datos = anime || nuevo;
     fichaEstado = datos.estado;
@@ -2748,7 +2818,8 @@ One Piece 1100/1155"></textarea>
     fondoFicha.classList.add("visible");
     setTimeout(() => (anime ? f("fichaVistos") : f("fichaVistos")).focus(), 50);
   }
-  function cerrarFicha() { fondoFicha.classList.remove("visible"); fichaAnime = null; }
+  function cerrarFicha() {
+    setTimeout(() => { if (!document.getElementById("fondoFicha") || !document.getElementById("fondoFicha").classList.contains("visible")) fichaOrigenCadena = null; }, 600); fondoFicha.classList.remove("visible"); fichaAnime = null; }
 
   function guardarFicha() {
     const err = f("fichaError");
@@ -2797,6 +2868,10 @@ One Piece 1100/1155"></textarea>
     }
     // Te quedas en el apartado y en el sitio donde estabas
     const guardado = fichaAnime || valores, nuevo = !fichaAnime;
+    if (nuevo && fichaOrigenCadena) {
+      const origen = fichaOrigenCadena; fichaOrigenCadena = null;
+      setTimeout(() => calcularCadena(origen).then(() => { guardar(); dibujarSinSaltar(); }).catch(() => {}), 200);
+    }
     // Al añadir un anime nuevo (por ejemplo la 2ª temporada) se mira enseguida si tiene otra temporada después
     if (nuevo ? guardado.estado !== "dejado" : (guardado.estado === "viendo" || guardado.estado === "visto")) setTimeout(() => revisarSecuela(guardado), 300);
     guardar(); dibujarSinSaltar(); cerrarFicha();
@@ -4596,6 +4671,136 @@ One Piece 1100/1155"></textarea>
     } catch (e) {}
     return lista;
   }
+
+  // ---------- 📺 Más temporadas: todas las que vienen después, en orden ----------
+  const FORMATO_NOMBRE = { TV: "Serie", TV_SHORT: "Serie corta", ONA: "Serie web", MOVIE: "Película", OVA: "OVA", SPECIAL: "Especial" };
+  const enListaPorId = id => animes.find(a => a.anilistId === id);
+  // Lo que queda por ver de la cadena (lo que no está en Visto); enLista = ya está en tu lista en otro apartado
+  function faltanDeCadena(anime) {
+    if (!anime.cadena || !anime.cadena.items) return [];
+    return anime.cadena.items.map(x => ({ ...x, enLista: enListaPorId(x.anilistId) }))
+      .filter(x => !(x.enLista && (x.enLista.estado === "visto" || x.enLista.estado === "dejado")))
+      .filter(x => !(anime.secuelasDescartadas || []).includes(x.anilistId) || x.enLista);
+  }
+  // ¿Este anime ya sale dentro de las «Más temporadas» de otro? (entonces no se repite su cartel)
+  function esParteDeOtraCadena(anime) {
+    return !!anime.anilistId && animes.some(o => o !== anime && o.cadena && o.cadena.items.some(x => x.anilistId === anime.anilistId));
+  }
+  // Sigue las continuaciones (y películas/OVAs de la historia) desde un anime, hasta el final
+  async function calcularCadena(anime) {
+    let raiz = anime.anilistId;
+    const NODO = `id idMal type format status episodes startDate { year month day } title { romaji english } coverImage { large }`;
+    if (!raiz && anime.malId) {
+      const d = await consultaAniList(`query ($m: Int) { Media(idMal: $m, type: ANIME) { id } }`, { m: anime.malId }, true);
+      raiz = d && d.Media && d.Media.id;
+    }
+    if (!raiz) return [];
+    const vistos = new Set([raiz]), items = new Map();
+    let frontera = [raiz];
+    for (let paso = 0; paso < 10 && frontera.length; paso++) {
+      const lote = frontera.slice(0, 8), v = {};
+      lote.forEach((id, j) => { v["i" + j] = id; });
+      const d = await consultaAniList(`query (${lote.map((_, j) => "$i" + j + ": Int").join(", ")}) { ` +
+        lote.map((_, j) => `a${j}: Media(id: $i${j}, type: ANIME) { id relations { edges { relationType node { ${NODO} } } } }`).join(" ") + " }", v, true);
+      const siguiente = [];
+      lote.forEach((_, j) => {
+        const m = d && d["a" + j];
+        ((m && m.relations && m.relations.edges) || []).forEach(e => {
+          const n = e.node;
+          if (!n || n.type !== "ANIME" || n.format === "MUSIC") return;
+          if (e.relationType !== "SEQUEL" && e.relationType !== "SIDE_STORY") return;
+          if (!items.has(n.id) && n.id !== raiz) {
+            const f = n.startDate || {}, dos = x => String(x).padStart(2, "0");
+            items.set(n.id, { anilistId: n.id, malId: n.idMal || null, titulo: (n.title && (n.title.english || n.title.romaji)) || "?",
+              formato: n.format || "", episodios: n.episodes || null, estado: n.status || "",
+              fecha: f.year ? f.year + (f.month ? "-" + dos(f.month) + (f.day ? "-" + dos(f.day) : "") : "") : "",
+              imagen: (n.coverImage && n.coverImage.large) || "" });
+          }
+          // solo se sigue avanzando por las continuaciones de verdad
+          if (e.relationType === "SEQUEL" && !vistos.has(n.id)) { vistos.add(n.id); siguiente.push(n.id); }
+        });
+      });
+      frontera = [...frontera.slice(8), ...siguiente];
+    }
+    const lista = [...items.values()].sort((x, y) => (x.fecha || "9999").localeCompare(y.fecha || "9999"));
+    anime.cadena = { t: Date.now(), items: lista };
+    return lista;
+  }
+  const fondoCadena = () => document.getElementById("fondoCadena");
+  let cadenaAbierta = null;
+  async function abrirCadena(anime) {
+    cadenaAbierta = anime;
+    document.getElementById("cadenaTitulo").textContent = anime.nombre;
+    const cont = document.getElementById("cadenaLista");
+    fondoCadena().classList.add("visible");
+    const viejo = !anime.cadena || Date.now() - (anime.cadena.t || 0) > 3 * 86400000;
+    if (viejo) {
+      cont.innerHTML = '<p class="cadena-msg">Buscando todas las temporadas…</p>';
+      try { await calcularCadena(anime); guardar(); dibujarSinSaltar(); }
+      catch (e) { if (!anime.cadena) { cont.innerHTML = '<p class="cadena-msg">No se pudo buscar. Revisa la conexión y prueba otra vez.</p>'; return; } }
+    }
+    pintarCadena();
+  }
+  function textoFecha(x) {
+    const [y, m] = (x.fecha || "").split("-").map(Number);
+    if (x.estado === "NOT_YET_RELEASED") return y ? `Próximamente · ${m ? ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][m - 1] + " " : ""}${y}` : "Próximamente";
+    if (x.estado === "RELEASING") return `En emisión${y ? " · " + y : ""}`;
+    return y ? String(y) : "";
+  }
+  function nuevoDesdeCadena(x) {
+    const dos = n => String(n).padStart(2, "0");
+    return { nombre: x.titulo, estado: "pendiente", imagen: x.imagen, total: x.episodios || "", anilistId: x.anilistId, malId: x.malId,
+      enEmision: x.estado === "RELEASING", sinEstrenar: x.estado === "NOT_YET_RELEASED", estreno: x.estado === "NOT_YET_RELEASED" ? (x.fecha || "") : "",
+      prioridad: "media", agregado: Date.now() };
+  }
+  function pintarCadena() {
+    const anime = cadenaAbierta; if (!anime) return;
+    const cont = document.getElementById("cadenaLista"); cont.innerHTML = "";
+    const items = (anime.cadena && anime.cadena.items) || [];
+    if (!items.length) { cont.innerHTML = '<p class="cadena-msg">No hay más temporadas, películas ni OVAs después de esta. 🎉</p>'; document.getElementById("cadenaTodas").hidden = true; return; }
+    const ESTADO_TXT = { visto: "✓ Visto", viendo: "▶ Viendo", pendiente: "En Pendiente", pausado: "En Pausado", dejado: "Lo dejé" };
+    let faltan = 0;
+    items.forEach((x, i) => {
+      const ya = enListaPorId(x.anilistId);
+      const fila = document.createElement("div"); fila.className = "cadena-fila" + (ya && ya.estado === "visto" ? " vista" : "");
+      const num = document.createElement("span"); num.className = "cadena-num"; num.textContent = i + 1;
+      const img = document.createElement("div"); img.className = "cadena-img";
+      if (x.imagen) { const im = document.createElement("img"); im.src = x.imagen; im.alt = ""; im.loading = "lazy"; img.appendChild(im); } else img.textContent = (x.titulo || "?")[0];
+      const info = document.createElement("div"); info.className = "cadena-info";
+      const t = document.createElement("b"); t.textContent = x.titulo;
+      const det = document.createElement("div"); det.className = "cadena-det";
+      const tipo = document.createElement("span"); tipo.className = "cadena-tipo t-" + (x.formato || "otro").toLowerCase(); tipo.textContent = FORMATO_NOMBRE[x.formato] || x.formato || "Anime";
+      det.append(tipo, [textoFecha(x), x.episodios ? x.episodios + (x.episodios === 1 ? " episodio" : " episodios") : ""].filter(Boolean).join(" · "));
+      info.append(t, det);
+      const accion = document.createElement("div"); accion.className = "cadena-accion";
+      if (ya) { const e = document.createElement("span"); e.className = "cadena-ya e-" + ya.estado; e.textContent = ESTADO_TXT[ya.estado] || ya.estado; accion.appendChild(e); }
+      else {
+        faltan++;
+        const b = document.createElement("button"); b.type = "button"; b.textContent = "+ Añadir";
+        b.addEventListener("click", () => {
+          animes.push(limpiarAnime(nuevoDesdeCadena(x)));
+          guardar(); dibujarSinSaltar(); pintarCadena();
+          avisar(`«${x.titulo}» añadido a Pendiente.`, "ok");
+        });
+        accion.appendChild(b);
+      }
+      fila.append(num, img, info, accion);
+      cont.appendChild(fila);
+    });
+    const todas = document.getElementById("cadenaTodas");
+    todas.hidden = faltan < 2;
+    todas.textContent = `+ Añadir las ${faltan} que faltan a Pendiente`;
+  }
+  document.getElementById("cadenaTodas").addEventListener("click", () => {
+    const anime = cadenaAbierta; if (!anime || !anime.cadena) return;
+    const nuevos = anime.cadena.items.filter(x => !enListaPorId(x.anilistId));
+    nuevos.forEach(x => animes.push(limpiarAnime(nuevoDesdeCadena(x))));
+    guardar(); dibujarSinSaltar(); pintarCadena();
+    avisar(`He añadido ${nuevos.length} a Pendiente, en orden.`, "ok");
+  });
+  document.getElementById("cadenaCerrar").addEventListener("click", () => fondoCadena().classList.remove("visible"));
+  fondoCadena().addEventListener("click", e => { if (e.target === fondoCadena()) fondoCadena().classList.remove("visible"); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") fondoCadena().classList.remove("visible"); });
 
   // Comprueba al momento si un anime tiene continuación (al pasarlo a Viendo o Visto)
   async function revisarSecuela(anime) {
