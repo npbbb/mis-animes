@@ -1327,7 +1327,6 @@
     .atajos { gap: 4px; overflow: visible; }
     .atajos button { flex: 1 1 0; min-width: 0; width: auto; font-size: 11px; }
     .atajos button span { width: 100%; max-width: 52px; height: auto; aspect-ratio: 1; font-size: 22px; }
-    .atajos .largo { display: none; } .atajos .corto { display: inline; }
   }
   @media (min-width: 560px) { .atajos { justify-content: center; gap: 14px; } }
   /* Calendario pequeño (móvil) */
@@ -1355,6 +1354,8 @@
   .seccion-cuerpo .est-cabeza { display: none; }
   .seccion-cuerpo .estadisticas { background: none; border: 0; box-shadow: none; padding: 0; backdrop-filter: none; }
   .seccion-cuerpo #abrirDuelo { display: none; }
+  .noticias-sec { display: block; }
+  .noticias-sec #panelNoticias { margin-top: 10px; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; }
   /* Columna del calendario: también en portátiles */
   .lado-izq { --lado-w: clamp(250px, calc(50vw - 360px), 340px); width: var(--lado-w); left: max(16px, calc(50vw - 320px - var(--lado-w) - 28px)); }
 
@@ -1542,8 +1543,7 @@
   <nav class="atajos" id="atajos" aria-label="Atajos">
     <button type="button" data-atajo="duelo"><span>⚔️</span>Duelo</button>
     <button type="button" data-atajo="notas"><span>⭐</span>Notas</button>
-    <button type="button" data-atajo="estadisticas"><span>📊</span><i class="largo">Estadísticas</i><i class="corto">Stats</i></button>
-    <button type="button" data-atajo="noticias"><span>📰</span>Noticias</button>
+    <button type="button" data-atajo="estadisticas"><span>📊</span>Estadísticas</button>
     <button type="button" data-atajo="anio"><span>🎁</span>Tu año</button>
     <button type="button" data-atajo="ajustes"><span>⚙️</span>Ajustes</button>
   </nav>
@@ -1824,7 +1824,11 @@
     <div class="seccion-cuerpo" id="seccionCuerpo"></div>
   </div>
 </div>
-<div id="guardaSecciones" hidden></div>
+<div id="guardaSecciones" hidden>
+  <section class="copia noticias-sec" id="noticiasSec">
+    <div class="copia-tx"><h3>📰 Noticias</h3></div>
+  </section>
+</div>
 <div class="fondo-ficha" id="fondoImport">
   <div class="ficha importar" role="dialog" aria-modal="true" aria-labelledby="impTitulo">
     <div class="imp-cabeza">
@@ -4011,7 +4015,9 @@ One Piece 1100/1155"></textarea>
     const guarda = document.getElementById("guardaSecciones");
     if (ancha) { document.getElementById("ladoCalendarioCuerpo").appendChild(pCal); pCal.hidden = false; }
     else if (seccionAbierta !== "calendario") guarda.appendChild(pCal);
-    if (seccionAbierta !== "noticias") guarda.appendChild(pNot);
+    const secNot = document.getElementById("noticiasSec");
+    if (secNot && pNot.parentNode !== secNot) secNot.appendChild(pNot);
+    pNot.hidden = false;
   }
   pantallaAncha.addEventListener("change", colocarNovedades);
 
@@ -4896,8 +4902,7 @@ One Piece 1100/1155"></textarea>
   // ---------- Atajos de arriba y ventana para cada apartado ----------
   const SECCIONES = {
     estadisticas: { titulo: "📊 Estadísticas", piezas: () => [document.getElementById("estadisticas")] },
-    ajustes: { titulo: "⚙️ Ajustes", piezas: () => [document.querySelector(".extras-sec"), document.querySelector(".importar-sec"), document.querySelector("section.copia:not(.importar-sec):not(.extras-sec)")] },
-    noticias: { titulo: "📰 Noticias", piezas: () => [document.getElementById("panelNoticias")] },
+    ajustes: { titulo: "⚙️ Ajustes", piezas: () => [document.querySelector(".extras-sec"), document.getElementById("noticiasSec"), document.querySelector(".importar-sec"), document.querySelector("section.copia:not(.importar-sec):not(.extras-sec):not(.noticias-sec)")] },
     calendario: { titulo: "📅 Calendario", piezas: () => [document.getElementById("panelCalendario")] }
   };
   // Al empezar, lo de abajo se guarda (sale en su ventana al pulsar el atajo)
@@ -4915,7 +4920,7 @@ One Piece 1100/1155"></textarea>
     document.querySelector(".seccion-ficha").dataset.tipo = tipo;
     seccionAbierta = tipo;
     document.getElementById("fondoSeccion").classList.add("visible");
-    if (tipo === "noticias") cargarNoticias(false);
+    if (tipo === "ajustes") cargarNoticias(false);
     if (tipo === "estadisticas") try { dibujar(); } catch (e) {}
   }
   function cerrarSeccion() {
