@@ -1311,6 +1311,53 @@
     color: var(--t1); background: var(--sup2); border: 1px solid var(--borde); }
   .calificar-fav[aria-pressed="true"] { filter: none; opacity: 1; color: var(--t0); border-color: #f783ac; background: rgba(247,131,172,.15); }
 
+  /* Atajos de arriba */
+  .atajos { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 -2px 4px; scrollbar-width: none; justify-content: space-between; }
+  .atajos::-webkit-scrollbar { display: none; }
+  .atajos button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 64px; padding: 0; border: 0; background: none; cursor: pointer;
+    font: inherit; font-size: 11.5px; font-weight: 700; color: var(--t1); text-shadow: 0 1px 4px rgba(0,0,0,.85); }
+  .atajos button span { width: 52px; height: 52px; border-radius: 17px; display: grid; place-items: center; font-size: 24px; text-shadow: none;
+    background: rgba(var(--panel-rgb), .86); border: 1px solid var(--borde); box-shadow: 0 4px 12px rgba(0,0,0,.28); transition: transform .15s; }
+  .atajos button:hover span { transform: translateY(-2px); }
+  .atajos button:active span { transform: scale(.92); }
+  html.tema-claro .atajos button { text-shadow: 0 1px 3px rgba(255,255,255,.9); }
+  .atajos i { font-style: normal; }
+  .atajos .corto { display: none; }
+  @media (max-width: 559px) {
+    .atajos { gap: 4px; overflow: visible; }
+    .atajos button { flex: 1 1 0; min-width: 0; width: auto; font-size: 11px; }
+    .atajos button span { width: 100%; max-width: 52px; height: auto; aspect-ratio: 1; font-size: 22px; }
+    .atajos .largo { display: none; } .atajos .corto { display: inline; }
+  }
+  @media (min-width: 560px) { .atajos { justify-content: center; gap: 14px; } }
+  /* Calendario pequeño (móvil) */
+  .cal-mini { margin: 0 0 14px; padding: 12px; border-radius: 20px; background: rgba(var(--panel-rgb), .86); border: 1px solid var(--borde); }
+  .cal-mini-cab { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 10px; font-size: 15px; color: var(--t0); }
+  .cal-mini-cab button { border: 0; background: none; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ac-claro); padding: 0; }
+  .cal-mini-fila { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .cal-mini-fila::-webkit-scrollbar { display: none; }
+  .cal-mini-c { flex: 0 0 136px; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px; border-radius: 14px; cursor: pointer;
+    background: var(--sup1); border: 1px solid var(--borde); font: inherit; color: var(--t0); }
+  .cal-mini-c.hoy { border-color: var(--novedad); }
+  .cal-mini-c .d { font-size: 11.5px; font-weight: 800; color: var(--novedad); text-transform: capitalize; }
+  .cal-mini-c .n { font-weight: 800; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-mini-c .e { font-size: 12px; color: var(--t3); }
+  .cal-mini-vacio { margin: 0 2px; font-size: 13px; color: var(--t3); }
+  @media (min-width: 1240px) { .cal-mini { display: none; } }
+  /* Ventana de Estadísticas / Ajustes / Noticias / Calendario */
+  .seccion-ficha { max-width: 640px; display: flex; flex-direction: column; max-height: calc(100vh - 32px); }
+  .seccion-cab { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 10px; border-bottom: 1px solid var(--borde); }
+  .seccion-cab h3 { margin: 0; font-size: 21px; color: var(--t0); }
+  .seccion-x { width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer; background: var(--sup2); color: var(--t1); font-size: 16px; }
+  .seccion-cuerpo { overflow-y: auto; padding: 12px 12px 16px; overscroll-behavior: contain; }
+  .seccion-cuerpo > section { margin: 0 0 12px; }
+  .seccion-cuerpo > section:last-child { margin-bottom: 0; }
+  .seccion-cuerpo .est-cabeza { display: none; }
+  .seccion-cuerpo .estadisticas { background: none; border: 0; box-shadow: none; padding: 0; backdrop-filter: none; }
+  .seccion-cuerpo #abrirDuelo { display: none; }
+  /* Columna del calendario: también en portátiles */
+  .lado-izq { --lado-w: clamp(250px, calc(50vw - 360px), 340px); width: var(--lado-w); left: max(16px, calc(50vw - 320px - var(--lado-w) - 28px)); }
+
   /* Todas tus notas */
   .notas-ficha { max-width: 580px; }
   .notas-filtros { padding: 4px 14px 0; display: grid; gap: 8px; }
@@ -1326,6 +1373,10 @@
   .nota-ctrl input { width: 46px; padding: 6px 2px; text-align: center; border-radius: 9px; border: 1px solid var(--borde); background: var(--sup0); color: var(--amarillo-t); font: inherit; font-weight: 800; font-size: 15px; -moz-appearance: textfield; }
   .nota-ctrl input::-webkit-outer-spin-button, .nota-ctrl input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .nota-ctrl input:placeholder-shown { color: var(--t4); }
+  .cara-nota { font-size: 22px; width: 28px; text-align: center; display: inline-block; }
+  .cara-nota.salta { animation: caraSalta .35s ease; }
+  @keyframes caraSalta { 0% { transform: scale(1); } 45% { transform: scale(1.45) rotate(-8deg); } 100% { transform: scale(1); } }
+  .cadena-num.medalla { font-size: 19px; }
   .nota-ctrl .fav-ed { background: none; color: var(--t4); font-size: 18px; width: 28px; }
   .nota-ctrl .fav-ed.si { color: var(--favorito); }
   @media (max-width: 420px) { .nota-fila-ed { grid-template-columns: 18px 34px minmax(0, 1fr); } .nota-fila-ed .cadena-img { width: 34px; height: 46px; }
@@ -1485,6 +1536,21 @@
       </div>
       <div class="chips" id="chips"></div>
     </form>
+  </div>
+
+  <!-- Atajos: todo lo que antes estaba abajo -->
+  <nav class="atajos" id="atajos" aria-label="Atajos">
+    <button type="button" data-atajo="duelo"><span>⚔️</span>Duelo</button>
+    <button type="button" data-atajo="notas"><span>⭐</span>Notas</button>
+    <button type="button" data-atajo="estadisticas"><span>📊</span><i class="largo">Estadísticas</i><i class="corto">Stats</i></button>
+    <button type="button" data-atajo="noticias"><span>📰</span>Noticias</button>
+    <button type="button" data-atajo="anio"><span>🎁</span>Tu año</button>
+    <button type="button" data-atajo="ajustes"><span>⚙️</span>Ajustes</button>
+  </nav>
+  <!-- Calendario siempre a la vista (en móvil; en pantallas anchas va en una columna a la izquierda) -->
+  <div class="cal-mini" id="calMini">
+    <div class="cal-mini-cab"><b>📅 Próximos episodios</b><button type="button" id="verCalendario">Ver calendario ›</button></div>
+    <div class="cal-mini-fila" id="calMiniFila"></div>
   </div>
 
   <!-- Resultados de búsqueda mientras escribes (datos de MyAnimeList a través de Jikan) -->
@@ -1749,6 +1815,16 @@
 </div>
 
 <!-- Ventana para importar una lista -->
+<div class="fondo-ficha" id="fondoSeccion">
+  <div class="ficha seccion-ficha" role="dialog" aria-modal="true" aria-labelledby="seccionTitulo">
+    <div class="seccion-cab">
+      <h3 id="seccionTitulo"></h3>
+      <button type="button" class="seccion-x" id="seccionCerrar" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="seccion-cuerpo" id="seccionCuerpo"></div>
+  </div>
+</div>
+<div id="guardaSecciones" hidden></div>
 <div class="fondo-ficha" id="fondoImport">
   <div class="ficha importar" role="dialog" aria-modal="true" aria-labelledby="impTitulo">
     <div class="imp-cabeza">
@@ -1892,22 +1968,22 @@ One Piece 1100/1155"></textarea>
 <div class="fondo-ficha" id="fondoNotas">
   <div class="ficha notas-ficha" role="dialog" aria-modal="true" aria-labelledby="notasTitulo">
     <div class="cadena-cabeza">
-      <p class="ficha-modo">⭐ Clasificación</p>
-      <h3 id="notasTitulo">Todas tus notas</h3>
+      <p class="ficha-modo">🏅 Clasificación</p>
+      <h3 id="notasTitulo">⭐ Todas tus notas</h3>
       <p class="cadena-sub">Toca − o + para cambiar la nota, o escríbela. El ❤ lo marca como favorito. Se guarda solo.</p>
     </div>
     <div class="notas-filtros">
-      <input type="search" id="notasBuscar" placeholder="Buscar anime…" autocomplete="off">
+      <input type="search" id="notasBuscar" placeholder="🔍 Buscar anime…" autocomplete="off">
       <div class="notas-chips" id="notasChips">
-        <button type="button" data-f="vistos" class="activo">Vistos</button>
-        <button type="button" data-f="todos">Todos</button>
-        <button type="button" data-f="sin">Sin nota</button>
+        <button type="button" data-f="vistos" class="activo">✅ Vistos</button>
+        <button type="button" data-f="todos">📚 Todos</button>
+        <button type="button" data-f="sin">🤔 Sin nota</button>
         <button type="button" data-f="fav">❤ Favoritos</button>
       </div>
     </div>
     <div class="cadena-lista notas-lista" id="notasLista"></div>
     <div class="ficha-botones">
-      <button type="button" class="guardar" id="notasCerrar">Listo</button>
+      <button type="button" class="guardar" id="notasCerrar">👍 Listo</button>
     </div>
   </div>
 </div>
@@ -3909,7 +3985,7 @@ One Piece 1100/1155"></textarea>
   function elegirPestana(p) {
     pestanaNov = p;
     try { localStorage.setItem("mis-animes-nov-pestana", p); } catch (e) {}
-    if (pantallaAncha.matches) return; // en pantalla ancha se ven los dos a la vez
+    return; // ya no hay pestañas: cada cosa tiene su sitio
     document.getElementById("tabCalendario").classList.toggle("activa", p === "calendario");
     document.getElementById("tabNoticias").classList.toggle("activa", p === "noticias");
     document.getElementById("tabCalendario").setAttribute("aria-selected", p === "calendario");
@@ -3923,23 +3999,19 @@ One Piece 1100/1155"></textarea>
 
   // Pantalla ancha: Calendario a la izquierda y Noticias a la derecha, siempre a la vista.
   // Pantalla estrecha (móvil, tablet): como antes, abajo con pestañas.
-  const pantallaAncha = window.matchMedia("(min-width: 1360px)");
+  const pantallaAncha = window.matchMedia("(min-width: 1240px)");
+  let seccionAbierta = null; // qué ventana de atajo está abierta (estadísticas, ajustes…)
   function colocarNovedades() {
     const pCal = document.getElementById("panelCalendario"), pNot = document.getElementById("panelNoticias");
     const ancha = pantallaAncha.matches;
     document.getElementById("ladoCalendario").hidden = !ancha;
-    document.getElementById("ladoNoticias").hidden = !ancha;
-    secNov.hidden = ancha;
-    if (ancha) {
-      document.getElementById("ladoCalendarioCuerpo").appendChild(pCal);
-      document.getElementById("ladoNoticiasCuerpo").appendChild(pNot);
-      pCal.hidden = false; pNot.hidden = false;
-      cargarNoticias(false);
-    } else {
-      const cuerpo = secNov.querySelector(".est-cuerpo");
-      cuerpo.appendChild(pCal); cuerpo.appendChild(pNot);
-      elegirPestana(pestanaNov);
-    }
+    document.getElementById("ladoNoticias").hidden = true;
+    secNov.hidden = true; // las Noticias van en su atajo; el calendario, siempre a la vista
+    if (seccionAbierta === "calendario" && ancha) cerrarSeccion();
+    const guarda = document.getElementById("guardaSecciones");
+    if (ancha) { document.getElementById("ladoCalendarioCuerpo").appendChild(pCal); pCal.hidden = false; }
+    else if (seccionAbierta !== "calendario") guarda.appendChild(pCal);
+    if (seccionAbierta !== "noticias") guarda.appendChild(pNot);
   }
   pantallaAncha.addEventListener("change", colocarNovedades);
 
@@ -3954,6 +4026,7 @@ One Piece 1100/1155"></textarea>
 
   // ---- 📅 Esta semana: cuándo sale el próximo episodio de cada anime ----
   function dibujarCalendario() {
+    try { pintarCalMini(); } catch (e) {}
     const panel = document.getElementById("panelCalendario");
     panel.innerHTML = "";
     const ahora = Date.now();
@@ -4722,6 +4795,20 @@ One Piece 1100/1155"></textarea>
 
   // ---------- ⭐ Todas tus notas: cambiar notas sin abrir cada anime ----------
   let filtroNotas = "vistos", guardarNotasEn = null;
+  // Emoji y palabra según la nota, para que se vea más vivo
+  function caraNota(n) {
+    n = parseFloat(n);
+    if (!(n >= 1)) return { e: "🤔", t: "Sin nota" };
+    if (n >= 10) return { e: "🏆", t: "Obra maestra" };
+    if (n >= 9) return { e: "🔥", t: "Increíble" };
+    if (n >= 8) return { e: "😍", t: "Muy bueno" };
+    if (n >= 7) return { e: "😊", t: "Bueno" };
+    if (n >= 6) return { e: "🙂", t: "Está bien" };
+    if (n >= 5) return { e: "😐", t: "Normalito" };
+    if (n >= 4) return { e: "😕", t: "Flojo" };
+    if (n >= 2.5) return { e: "😩", t: "Malo" };
+    return { e: "💀", t: "Horrible" };
+  }
   const ESTADO_CORTO = { visto: "Visto", viendo: "Viendo", pendiente: "Pendiente", pausado: "Pausado", dejado: "Lo dejé" };
   function guardarNotasLuego() {
     clearTimeout(guardarNotasEn);
@@ -4753,12 +4840,16 @@ One Piece 1100/1155"></textarea>
     let puesto = 0;
     lista.forEach(a => {
       const fila = document.createElement("div"); fila.className = "cadena-fila nota-fila-ed";
-      const num = document.createElement("span"); num.className = "cadena-num"; num.textContent = tieneNota(a) ? ++puesto : "–";
+      const num = document.createElement("span"); num.className = "cadena-num";
+      if (tieneNota(a)) { puesto++; num.textContent = ["🥇", "🥈", "🥉"][puesto - 1] || puesto; if (puesto <= 3) num.classList.add("medalla"); } else num.textContent = "–";
       const img = document.createElement("div"); img.className = "cadena-img";
       if (a.imagen) { const im = document.createElement("img"); im.src = a.imagen; im.alt = ""; im.loading = "lazy"; img.appendChild(im); } else img.textContent = (a.nombre || "?")[0];
       const info = document.createElement("div"); info.className = "cadena-info";
       const t = document.createElement("b"); t.textContent = a.nombre;
-      const det = document.createElement("div"); det.className = "cadena-det"; det.textContent = ESTADO_CORTO[a.estado] || a.estado;
+      const det = document.createElement("div"); det.className = "cadena-det";
+      const pintarCara = () => { const c = caraNota(a.nota); det.textContent = `${ESTADO_CORTO[a.estado] || a.estado} · ${c.t}`; cara.textContent = c.e; cara.title = c.t;
+        cara.classList.remove("salta"); void cara.offsetWidth; cara.classList.add("salta"); };
+      const cara = document.createElement("span"); cara.className = "cara-nota";
       info.append(t, det);
       const ctrl = document.createElement("div"); ctrl.className = "nota-ctrl";
       const menos = document.createElement("button"); menos.type = "button"; menos.textContent = "−"; menos.setAttribute("aria-label", "Bajar nota");
@@ -4770,7 +4861,7 @@ One Piece 1100/1155"></textarea>
       const poner = v => {
         if (v === "" || isNaN(v)) { a.nota = ""; inp.value = ""; }
         else { v = Math.min(10, Math.max(1, Math.round(v * 10) / 10)); a.nota = v; inp.value = v; }
-        guardarNotasLuego(); pintarResumenNotas();
+        guardarNotasLuego(); pintarResumenNotas(); pintarCara();
       };
       menos.addEventListener("click", () => { const v = parseFloat(a.nota); poner(v >= 1 ? (v <= 1 ? "" : v - 0.5) : ""); });
       mas.addEventListener("click", () => { const v = parseFloat(a.nota); poner(v >= 1 ? v + 0.5 : 5); });
@@ -4779,7 +4870,8 @@ One Piece 1100/1155"></textarea>
         a.favorito = !a.favorito; fav.className = "fav-ed" + (a.favorito ? " si" : ""); fav.textContent = a.favorito ? "❤" : "♡";
         fav.setAttribute("aria-pressed", a.favorito ? "true" : "false"); guardarNotasLuego();
       });
-      ctrl.append(menos, inp, mas, fav);
+      ctrl.append(cara, menos, inp, mas, fav);
+      { const c = caraNota(a.nota); det.textContent = `${ESTADO_CORTO[a.estado] || a.estado} · ${c.t}`; cara.textContent = c.e; cara.title = c.t; }
       fila.append(num, img, info, ctrl);
       cont.appendChild(fila);
     });
@@ -4800,6 +4892,83 @@ One Piece 1100/1155"></textarea>
     document.querySelectorAll("#notasChips button").forEach(x => x.classList.toggle("activo", x === b));
     pintarNotas();
   });
+
+  // ---------- Atajos de arriba y ventana para cada apartado ----------
+  const SECCIONES = {
+    estadisticas: { titulo: "📊 Estadísticas", piezas: () => [document.getElementById("estadisticas")] },
+    ajustes: { titulo: "⚙️ Ajustes", piezas: () => [document.querySelector(".extras-sec"), document.querySelector(".importar-sec"), document.querySelector("section.copia:not(.importar-sec):not(.extras-sec)")] },
+    noticias: { titulo: "📰 Noticias", piezas: () => [document.getElementById("panelNoticias")] },
+    calendario: { titulo: "📅 Calendario", piezas: () => [document.getElementById("panelCalendario")] }
+  };
+  // Al empezar, lo de abajo se guarda (sale en su ventana al pulsar el atajo)
+  (function guardarSecciones() {
+    const guarda = document.getElementById("guardaSecciones");
+    ["estadisticas", "ajustes"].forEach(k => SECCIONES[k].piezas().forEach(el => el && guarda.appendChild(el)));
+  })();
+  function abrirSeccion(tipo) {
+    if (seccionAbierta) cerrarSeccion();
+    const sec = SECCIONES[tipo]; if (!sec) return;
+    const cuerpo = document.getElementById("seccionCuerpo");
+    cuerpo.innerHTML = ""; cuerpo.scrollTop = 0;
+    sec.piezas().forEach(el => { if (!el) return; el.hidden = false; el.classList.add("abierto"); cuerpo.appendChild(el); });
+    document.getElementById("seccionTitulo").textContent = sec.titulo;
+    document.querySelector(".seccion-ficha").dataset.tipo = tipo;
+    seccionAbierta = tipo;
+    document.getElementById("fondoSeccion").classList.add("visible");
+    if (tipo === "noticias") cargarNoticias(false);
+    if (tipo === "estadisticas") try { dibujar(); } catch (e) {}
+  }
+  function cerrarSeccion() {
+    if (!seccionAbierta) return;
+    const tipo = seccionAbierta; seccionAbierta = null;
+    document.getElementById("fondoSeccion").classList.remove("visible");
+    const guarda = document.getElementById("guardaSecciones");
+    SECCIONES[tipo].piezas().forEach(el => el && guarda.appendChild(el));
+    if (tipo === "calendario") colocarNovedades();
+  }
+  document.getElementById("seccionCerrar").addEventListener("click", cerrarSeccion);
+  document.getElementById("fondoSeccion").addEventListener("click", e => { if (e.target.id === "fondoSeccion") cerrarSeccion(); });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !seccionAbierta) return;
+    // si hay otra ventana encima (notas, tu año, importar…), se cierra primero esa
+    if ([...document.querySelectorAll(".fondo-ficha.visible")].some(f => f.id !== "fondoSeccion")) return;
+    cerrarSeccion();
+  });
+  document.getElementById("atajos").addEventListener("click", e => {
+    const b = e.target.closest("button[data-atajo]"); if (!b) return;
+    const a = b.dataset.atajo;
+    if (a === "duelo") document.getElementById("abrirDuelo").click();
+    else if (a === "notas") abrirNotas();
+    else if (a === "anio") document.getElementById("abrirAnio").click();
+    else abrirSeccion(a);
+  });
+  document.getElementById("verCalendario").addEventListener("click", () => abrirSeccion("calendario"));
+
+  // 📅 Próximos episodios en pequeño (móvil): siempre a la vista
+  function pintarCalMini() {
+    const fila = document.getElementById("calMiniFila"); if (!fila) return;
+    fila.innerHTML = "";
+    const lista = [];
+    animes.forEach(a => { if (a.estado !== "dejado" && a.enEmision && !a.enDescanso) { const pr = proximoDe(a); if (pr) lista.push([a, pr]); } });
+    lista.sort((x, y) => x[1].fecha - y[1].fecha);
+    if (!lista.length) {
+      const p = document.createElement("p"); p.className = "cal-mini-vacio";
+      p.textContent = "Cuando tengas animes en emisión, aquí verás cuándo sale el próximo episodio.";
+      fila.appendChild(p); return;
+    }
+    const hoy = new Date().toDateString(), manana = new Date(Date.now() + 86400000).toDateString();
+    lista.slice(0, 12).forEach(([a, pr]) => {
+      const f = new Date(pr.fecha), c = document.createElement("button");
+      c.type = "button"; c.className = "cal-mini-c" + (f.toDateString() === hoy ? " hoy" : "");
+      const dia = f.toDateString() === hoy ? "Hoy" : f.toDateString() === manana ? "Mañana" : f.toLocaleDateString("es-ES", { weekday: "short", day: "numeric" });
+      const d = document.createElement("span"); d.className = "d"; d.textContent = `${dia} · ${f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`;
+      const n = document.createElement("span"); n.className = "n"; n.textContent = a.nombre;
+      const ep = document.createElement("span"); ep.className = "e"; ep.textContent = `Episodio ${pr.episodio}` + (pr.estimado ? " (aprox.)" : "");
+      c.append(d, n, ep);
+      c.addEventListener("click", () => abrirFicha({ anime: a }));
+      fila.appendChild(c);
+    });
+  }
 
   // ---------- 📺 Más temporadas: todas las que vienen después, en orden ----------
   const FORMATO_NOMBRE = { TV: "Serie", TV_SHORT: "Serie corta", ONA: "Serie web", MOVIE: "Película", OVA: "OVA", SPECIAL: "Especial" };
@@ -6278,9 +6447,8 @@ One Piece 1100/1155"></textarea>
     rachaAntes = n;
   }
   document.getElementById("chapaRacha").addEventListener("click", () => {
-    const est = document.getElementById("estadisticas");
-    if (!est.classList.contains("abierto")) document.getElementById("estCabeza").click();
-    document.getElementById("rachaCaja").scrollIntoView({ behavior: "smooth", block: "center" });
+    abrirSeccion("estadisticas");
+    setTimeout(() => document.getElementById("rachaCaja").scrollIntoView({ behavior: "smooth", block: "center" }), 80);
   });
   const CLAVE_LOGROS = "mis-animes-logros-niveles";
   function revisarLogros() {
