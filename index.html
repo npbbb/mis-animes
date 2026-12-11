@@ -1311,6 +1311,26 @@
     color: var(--t1); background: var(--sup2); border: 1px solid var(--borde); }
   .calificar-fav[aria-pressed="true"] { filter: none; opacity: 1; color: var(--t0); border-color: #f783ac; background: rgba(247,131,172,.15); }
 
+  /* Todas tus notas */
+  .notas-ficha { max-width: 580px; }
+  .notas-filtros { padding: 4px 14px 0; display: grid; gap: 8px; }
+  .notas-filtros input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--borde); background: var(--sup1); color: var(--t0); font: inherit; font-size: 14px; }
+  .notas-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .notas-chips button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--borde); background: var(--sup1); color: var(--t2); cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; }
+  .notas-chips button.activo { background: var(--ac-boton); color: var(--ac-boton-texto); border-color: transparent; }
+  .nota-fila-ed { grid-template-columns: 22px 40px minmax(0, 1fr) auto; }
+  .nota-fila-ed .cadena-img { width: 40px; height: 54px; }
+  .nota-ctrl { display: flex; align-items: center; gap: 4px; }
+  .nota-ctrl button { width: 30px; height: 30px; border-radius: 9px; border: 0; cursor: pointer; background: var(--sup2); color: var(--t0); font: inherit; font-size: 17px; font-weight: 800; line-height: 1; }
+  .nota-ctrl button:active { transform: scale(.92); }
+  .nota-ctrl input { width: 46px; padding: 6px 2px; text-align: center; border-radius: 9px; border: 1px solid var(--borde); background: var(--sup0); color: var(--amarillo-t); font: inherit; font-weight: 800; font-size: 15px; -moz-appearance: textfield; }
+  .nota-ctrl input::-webkit-outer-spin-button, .nota-ctrl input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .nota-ctrl input:placeholder-shown { color: var(--t4); }
+  .nota-ctrl .fav-ed { background: none; color: var(--t4); font-size: 18px; width: 28px; }
+  .nota-ctrl .fav-ed.si { color: var(--favorito); }
+  @media (max-width: 420px) { .nota-fila-ed { grid-template-columns: 18px 34px minmax(0, 1fr); } .nota-fila-ed .cadena-img { width: 34px; height: 46px; }
+    .nota-fila-ed .nota-ctrl { grid-column: 2 / -1; justify-content: flex-end; } }
+
   /* Más temporadas */
   .secuela .ver-todas-secuelas { flex-basis: 100%; margin-top: 4px; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; font-size: 12.5px;
     color: var(--ac-claro); text-decoration: underline; text-underline-offset: 2px; text-align: left; }
@@ -1598,6 +1618,11 @@
       </div>
       <p class="top-titulo">Tu top 3</p>
       <ol class="top" id="estTop"></ol>
+      <button type="button" class="boton-logros boton-notas" id="abrirNotas">
+        <span class="trofeo">⭐</span>
+        <span class="lg-txt">Todas tus notas<small id="notasResumen">Cambia la nota de cualquier anime</small></span>
+        <span class="anio-ver">Editar ›</span>
+      </button>
       <button type="button" class="boton-logros boton-anio" id="abrirAnio">
         <span class="trofeo">🎁</span>
         <span class="lg-txt">Tu año en anime<small id="anioResumen">Tu resumen del año</small></span>
@@ -1861,6 +1886,28 @@ One Piece 1100/1155"></textarea>
     <div class="calificar-pie">
       <button type="button" class="calificar-fav" id="calificarFav" aria-pressed="false">💖 Favorito</button>
       <button type="button" class="cancelar" id="calificarSinNota">Sin nota</button>
+    </div>
+  </div>
+</div>
+<div class="fondo-ficha" id="fondoNotas">
+  <div class="ficha notas-ficha" role="dialog" aria-modal="true" aria-labelledby="notasTitulo">
+    <div class="cadena-cabeza">
+      <p class="ficha-modo">⭐ Clasificación</p>
+      <h3 id="notasTitulo">Todas tus notas</h3>
+      <p class="cadena-sub">Toca − o + para cambiar la nota, o escríbela. El ❤ lo marca como favorito. Se guarda solo.</p>
+    </div>
+    <div class="notas-filtros">
+      <input type="search" id="notasBuscar" placeholder="Buscar anime…" autocomplete="off">
+      <div class="notas-chips" id="notasChips">
+        <button type="button" data-f="vistos" class="activo">Vistos</button>
+        <button type="button" data-f="todos">Todos</button>
+        <button type="button" data-f="sin">Sin nota</button>
+        <button type="button" data-f="fav">❤ Favoritos</button>
+      </div>
+    </div>
+    <div class="cadena-lista notas-lista" id="notasLista"></div>
+    <div class="ficha-botones">
+      <button type="button" class="guardar" id="notasCerrar">Listo</button>
     </div>
   </div>
 </div>
@@ -2528,6 +2575,7 @@ One Piece 1100/1155"></textarea>
     const top = [...conNota]
       .sort((a, b) => parseFloat(b.nota) - parseFloat(a.nota) || a.nombre.localeCompare(b.nombre, "es"))
       .slice(0, 3);
+    if (typeof pintarResumenNotas === "function") try { pintarResumenNotas(); } catch (e) {}
     const ol = document.getElementById("estTop");
     ol.innerHTML = "";
     if (!top.length) {
@@ -4671,6 +4719,87 @@ One Piece 1100/1155"></textarea>
     } catch (e) {}
     return lista;
   }
+
+  // ---------- ⭐ Todas tus notas: cambiar notas sin abrir cada anime ----------
+  let filtroNotas = "vistos", guardarNotasEn = null;
+  const ESTADO_CORTO = { visto: "Visto", viendo: "Viendo", pendiente: "Pendiente", pausado: "Pausado", dejado: "Lo dejé" };
+  function guardarNotasLuego() {
+    clearTimeout(guardarNotasEn);
+    guardarNotasEn = setTimeout(() => { guardar(); dibujarSinSaltar(); }, 500);
+  }
+  function pintarResumenNotas() {
+    const el = document.getElementById("notasResumen"); if (!el) return;
+    const con = animes.filter(a => a.nota !== "" && a.nota != null && !isNaN(parseFloat(a.nota))).length;
+    const sin = animes.filter(a => a.estado === "visto" && !(parseFloat(a.nota) >= 1)).length;
+    el.textContent = con ? `${con} con nota` + (sin ? ` · ${sin} vistos sin nota` : "") : "Cambia la nota de cualquier anime";
+  }
+  function abrirNotas() {
+    document.getElementById("notasBuscar").value = "";
+    document.getElementById("fondoNotas").classList.add("visible");
+    pintarNotas();
+  }
+  function pintarNotas() {
+    const cont = document.getElementById("notasLista"); cont.innerHTML = "";
+    const q = normTitulo(document.getElementById("notasBuscar").value || "");
+    const tieneNota = a => parseFloat(a.nota) >= 1;
+    let lista = animes.filter(a =>
+      filtroNotas === "vistos" ? a.estado === "visto" :
+      filtroNotas === "sin" ? !tieneNota(a) && ["visto", "dejado", "viendo", "pausado"].includes(a.estado) :
+      filtroNotas === "fav" ? a.favorito : true);
+    if (q) lista = lista.filter(a => normTitulo(a.nombre).includes(q));
+    // Clasificación: de mejor a peor nota; los que no tienen nota, al final por nombre
+    lista.sort((a, b) => (parseFloat(b.nota) || 0) - (parseFloat(a.nota) || 0) || a.nombre.localeCompare(b.nombre, "es"));
+    if (!lista.length) { cont.innerHTML = '<p class="cadena-msg">No hay ningún anime aquí.</p>'; return; }
+    let puesto = 0;
+    lista.forEach(a => {
+      const fila = document.createElement("div"); fila.className = "cadena-fila nota-fila-ed";
+      const num = document.createElement("span"); num.className = "cadena-num"; num.textContent = tieneNota(a) ? ++puesto : "–";
+      const img = document.createElement("div"); img.className = "cadena-img";
+      if (a.imagen) { const im = document.createElement("img"); im.src = a.imagen; im.alt = ""; im.loading = "lazy"; img.appendChild(im); } else img.textContent = (a.nombre || "?")[0];
+      const info = document.createElement("div"); info.className = "cadena-info";
+      const t = document.createElement("b"); t.textContent = a.nombre;
+      const det = document.createElement("div"); det.className = "cadena-det"; det.textContent = ESTADO_CORTO[a.estado] || a.estado;
+      info.append(t, det);
+      const ctrl = document.createElement("div"); ctrl.className = "nota-ctrl";
+      const menos = document.createElement("button"); menos.type = "button"; menos.textContent = "−"; menos.setAttribute("aria-label", "Bajar nota");
+      const inp = document.createElement("input"); inp.type = "number"; inp.min = 1; inp.max = 10; inp.step = 0.5; inp.inputMode = "decimal";
+      inp.placeholder = "–"; inp.value = tieneNota(a) ? a.nota : ""; inp.setAttribute("aria-label", "Nota de " + a.nombre);
+      const mas = document.createElement("button"); mas.type = "button"; mas.textContent = "+"; mas.setAttribute("aria-label", "Subir nota");
+      const fav = document.createElement("button"); fav.type = "button"; fav.className = "fav-ed" + (a.favorito ? " si" : ""); fav.textContent = a.favorito ? "❤" : "♡";
+      fav.title = "Favorito"; fav.setAttribute("aria-pressed", a.favorito ? "true" : "false");
+      const poner = v => {
+        if (v === "" || isNaN(v)) { a.nota = ""; inp.value = ""; }
+        else { v = Math.min(10, Math.max(1, Math.round(v * 10) / 10)); a.nota = v; inp.value = v; }
+        guardarNotasLuego(); pintarResumenNotas();
+      };
+      menos.addEventListener("click", () => { const v = parseFloat(a.nota); poner(v >= 1 ? (v <= 1 ? "" : v - 0.5) : ""); });
+      mas.addEventListener("click", () => { const v = parseFloat(a.nota); poner(v >= 1 ? v + 0.5 : 5); });
+      inp.addEventListener("change", () => poner(inp.value === "" ? "" : parseFloat(String(inp.value).replace(",", "."))));
+      fav.addEventListener("click", () => {
+        a.favorito = !a.favorito; fav.className = "fav-ed" + (a.favorito ? " si" : ""); fav.textContent = a.favorito ? "❤" : "♡";
+        fav.setAttribute("aria-pressed", a.favorito ? "true" : "false"); guardarNotasLuego();
+      });
+      ctrl.append(menos, inp, mas, fav);
+      fila.append(num, img, info, ctrl);
+      cont.appendChild(fila);
+    });
+  }
+  function cerrarNotas() {
+    document.getElementById("fondoNotas").classList.remove("visible");
+    if (guardarNotasEn) { clearTimeout(guardarNotasEn); guardarNotasEn = null; guardar(); }
+    dibujarSinSaltar();
+  }
+  document.getElementById("abrirNotas").addEventListener("click", abrirNotas);
+  document.getElementById("notasCerrar").addEventListener("click", cerrarNotas);
+  document.getElementById("fondoNotas").addEventListener("click", e => { if (e.target.id === "fondoNotas") cerrarNotas(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && document.getElementById("fondoNotas").classList.contains("visible")) cerrarNotas(); });
+  document.getElementById("notasBuscar").addEventListener("input", pintarNotas);
+  document.getElementById("notasChips").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    filtroNotas = b.dataset.f;
+    document.querySelectorAll("#notasChips button").forEach(x => x.classList.toggle("activo", x === b));
+    pintarNotas();
+  });
 
   // ---------- 📺 Más temporadas: todas las que vienen después, en orden ----------
   const FORMATO_NOMBRE = { TV: "Serie", TV_SHORT: "Serie corta", ONA: "Serie web", MOVIE: "Película", OVA: "OVA", SPECIAL: "Especial" };
