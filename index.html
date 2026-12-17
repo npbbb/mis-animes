@@ -1360,6 +1360,12 @@
   /* Columna del calendario: también en portátiles */
   .lado-izq { --lado-w: clamp(250px, calc(50vw - 360px), 340px); width: var(--lado-w); left: max(16px, calc(50vw - 320px - var(--lado-w) - 28px)); }
 
+  /* 🩹 Recuperar racha */
+  .racha-recuperar { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 800;
+    color: #fff; background: linear-gradient(135deg, #ff7a3d, #ff3d6e); box-shadow: 0 4px 14px rgba(255, 80, 80, .3); }
+  .racha-recuperar:disabled { background: var(--sup2); color: var(--t3); box-shadow: none; cursor: default; }
+  .racha-usos { margin-top: 8px; font-size: 12px; color: var(--t3); text-align: center; }
+
   /* Todas tus notas */
   .notas-ficha { max-width: 580px; }
   .notas-filtros { padding: 4px 14px 0; display: grid; gap: 8px; }
@@ -1683,6 +1689,8 @@
           <div class="racha-num"><b id="rachaNum">0</b><span id="rachaTxt">días seguidos</span></div>
           <div class="racha-semana" id="rachaSemana"></div>
           <div class="racha-pie" id="rachaPie"></div>
+          <button type="button" class="racha-recuperar" id="rachaRecuperar" hidden></button>
+          <div class="racha-usos" id="rachaUsos"></div>
         </div>
       </div>
       <p class="top-titulo">Tu top 3</p>
@@ -6158,6 +6166,42 @@ One Piece 1100/1155"></textarea>
   function fechaLocal(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
+  // 🩹 Días de racha recuperados (cuentan para la racha, no suman episodios)
+  const CLAVE_RECUPERADOS = "mis-animes-racha-recuperados", CLAVE_USOS = "mis-animes-racha-usos", USOS_MES = 3;
+  let recuperados = {};
+  try { recuperados = JSON.parse(localStorage.getItem(CLAVE_RECUPERADOS)) || {}; } catch (e) { recuperados = {}; }
+  const guardarRecuperados = () => { try { localStorage.setItem(CLAVE_RECUPERADOS, JSON.stringify(recuperados)); } catch (e) {} };
+  const diaCuenta = f => !!(registro[f] || recuperados[f]);
+  // Una sola vez (a petición de Nahuel): la racha se pone en 16 días, del 1 al 16 de diciembre de 2026
+  (function ajusteRacha16() {
+    try {
+      if (localStorage.getItem("mis-animes-racha-ajuste") === "16") return;
+      for (let i = 1; i <= 16; i++) { const f = `2026-12-${String(i).padStart(2, "0")}`; if (!registro[f]) recuperados[f] = "ajuste"; }
+      guardarRecuperados(); localStorage.setItem("mis-animes-racha-ajuste", "16");
+    } catch (e) {}
+  })();
+  function usosEsteMes() {
+    try { const u = JSON.parse(localStorage.getItem(CLAVE_USOS)) || {}; return u[fechaLocal().slice(0, 7)] || 0; } catch (e) { return 0; }
+  }
+  // ¿Se te rompió la racha hace poco? Devuelve los días que faltan (hasta 3) y la racha que había antes
+  function huecoRacha() {
+    const d = new Date(); d.setDate(d.getDate() - 1);
+    const faltan = [];
+    while (!diaCuenta(fechaLocal(d)) && faltan.length < USOS_MES) { faltan.push(fechaLocal(d)); d.setDate(d.getDate() - 1); }
+    if (!faltan.length || !diaCuenta(fechaLocal(d))) return null;
+    let antes = 0; while (diaCuenta(fechaLocal(d))) { antes++; d.setDate(d.getDate() - 1); }
+    return { faltan, antes };
+  }
+  function recuperarRacha() {
+    const h = huecoRacha(); if (!h) return;
+    const quedan = USOS_MES - usosEsteMes();
+    if (h.faltan.length > quedan) { avisar(`Te quedan ${quedan} recuperaciones este mes y harían falta ${h.faltan.length}.`, "info"); return; }
+    h.faltan.forEach(f => { recuperados[f] = "recuperado"; });
+    guardarRecuperados();
+    try { const u = JSON.parse(localStorage.getItem(CLAVE_USOS)) || {}; const m = fechaLocal().slice(0, 7); u[m] = (u[m] || 0) + h.faltan.length; localStorage.setItem(CLAVE_USOS, JSON.stringify(u)); } catch (e) {}
+    rachaAntes = null; pintarRacha(); try { revisarLogros(); } catch (e) {}
+    avisar(`🩹 ¡Racha recuperada! Vuelves a tener ${rachaActual()} días seguidos.`, "ok");
+  }
   function apuntarEpisodios(n) {
     if (n <= 0) return;
     const f = fechaLocal();
@@ -6360,12 +6404,12 @@ One Piece 1100/1155"></textarea>
   // ---------- Logros ----------
   function rachaActual() {
     let n = 0; const d = new Date();
-    if (!registro[fechaLocal(d)]) d.setDate(d.getDate() - 1);   // si hoy aún no has visto nada, cuenta desde ayer
-    while (registro[fechaLocal(d)]) { n++; d.setDate(d.getDate() - 1); }
+    if (!diaCuenta(fechaLocal(d))) d.setDate(d.getDate() - 1);   // si hoy aún no has visto nada, cuenta desde ayer
+    while (diaCuenta(fechaLocal(d))) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
   function rachaMaxima() {
-    const dias = Object.keys(registro).sort(); let max = 0, act = 0, prev = null;
+    const dias = [...new Set([...Object.keys(registro), ...Object.keys(recuperados)])].sort(); let max = 0, act = 0, prev = null;
     dias.forEach(f => {
       const d = new Date(f + "T12:00:00");
       act = prev && (d - prev) / 86400000 === 1 ? act + 1 : 1;
@@ -6428,13 +6472,32 @@ One Piece 1100/1155"></textarea>
     for (let i = 6; i >= 0; i--) {
       const d = new Date(); d.setDate(d.getDate() - i);
       const f = fechaLocal(d), div = document.createElement("div");
-      div.className = (registro[f] ? "si" : "") + (i === 0 ? " hoy" : "");
-      div.title = registro[f] ? `${registro[f]} episodio${registro[f] === 1 ? "" : "s"}` : "Sin episodios";
-      const ic = document.createElement("i"); ic.textContent = registro[f] ? "🔥" : "";
+      div.className = (diaCuenta(f) ? "si" : "") + (i === 0 ? " hoy" : "");
+      div.title = registro[f] ? `${registro[f]} episodio${registro[f] === 1 ? "" : "s"}` : recuperados[f] === "recuperado" ? "Día recuperado 🩹" : recuperados[f] ? "Día de racha" : "Sin episodios";
+      const ic = document.createElement("i"); ic.textContent = registro[f] || recuperados[f] === "ajuste" ? "🔥" : recuperados[f] ? "🩹" : "";
       div.append(ic, i === 0 ? "Hoy" : DIAS_CORTOS[d.getDay()]);
       sem.appendChild(div);
     }
+    // 🩹 Recuperar la racha (3 veces al mes)
+    const hueco = huecoRacha(), usados = usosEsteMes(), quedan = Math.max(0, USOS_MES - usados);
+    const btnRec = document.getElementById("rachaRecuperar");
+    btnRec.hidden = !hueco;
+    if (hueco) {
+      const k = hueco.faltan.length, puede = k <= quedan;
+      btnRec.disabled = !puede;
+      btnRec.textContent = puede ? `🩹 Recuperar mi racha de ${numES(hueco.antes)} días` + (k > 1 ? ` (usa ${k})` : "") : `🩹 No te quedan recuperaciones este mes`;
+    }
+    document.getElementById("rachaUsos").textContent = `🩹 Recuperaciones este mes: ${quedan} de ${USOS_MES}`;
+    // Aviso una vez al día si se rompió la racha y se puede recuperar
+    if (hueco && hueco.faltan.length <= quedan) {
+      let ya = null; try { ya = localStorage.getItem("mis-animes-racha-aviso-rota"); } catch (e) {}
+      if (ya !== fechaLocal()) {
+        try { localStorage.setItem("mis-animes-racha-aviso-rota", fechaLocal()); } catch (e) {}
+        setTimeout(() => avisar(`💔 Se rompió tu racha de ${numES(hueco.antes)} días. Te quedan ${quedan} recuperaciones este mes.`, "info", { texto: "🩹 Recuperar", accion: recuperarRacha }), 2500);
+      }
+    }
     document.getElementById("rachaPie").textContent =
+      hueco ? `💔 Se rompió tu racha de ${numES(hueco.antes)} día${hueco.antes === 1 ? "" : "s"}.` :
       n === 0 ? "Usa el +1 para empezar una racha." :
       !hoyHecho ? `¡Mira un episodio hoy para no perderla! · Récord: ${numES(record)}` :
       `Récord: ${numES(record)} día${record === 1 ? "" : "s"}`;
@@ -6453,6 +6516,7 @@ One Piece 1100/1155"></textarea>
     }
     rachaAntes = n;
   }
+  document.getElementById("rachaRecuperar").addEventListener("click", recuperarRacha);
   document.getElementById("chapaRacha").addEventListener("click", () => {
     abrirSeccion("estadisticas");
     setTimeout(() => document.getElementById("rachaCaja").scrollIntoView({ behavior: "smooth", block: "center" }), 80);
