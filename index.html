@@ -1767,6 +1767,9 @@
         <span class="lg-txt">Duelo de animes<small id="dueloResumen">Elige tu favorito de dos en dos</small></span>
         <span class="anio-ver">Jugar ›</span>
       </button>
+      <button type="button" class="interruptor" id="swGatoNubes" role="switch" aria-checked="true">
+        <span class="sw-txt"><b>☁️ Gato entre nubes</b><small>Salta por los lados de la pantalla (en el ordenador)</small></span><span class="sw-bola"></span>
+      </button>
       <button type="button" class="interruptor" id="swMascota" role="switch" aria-checked="true">
         <span class="sw-txt"><b>🐱 Mikan, tu gato</b><small>Reacciona cuando ves episodios</small></span><span class="sw-bola"></span>
       </button>
@@ -2234,6 +2237,868 @@ One Piece 1100/1155"></textarea>
   </div>
 </div>
 
+<script>
+// ===== ☁️ Gato entre nubes: pasea y salta por los huecos libres a los lados de la página =====
+// Nunca camina por el medio (donde está tu lista): para cambiar de lado da un salto largo por encima.
+(() => {
+"use strict";
+// Lienzo propio, fijo, encima del fondo y debajo de las ventanas; no captura clics
+const lienzo = document.createElement("canvas");
+lienzo.id = "lienzoGatoNubes"; lienzo.setAttribute("aria-hidden", "true");
+lienzo.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:8;display:none";
+document.body.appendChild(lienzo);
+const ctx = lienzo.getContext("2d");
+let W = 0, H = 0, DPR = 1, S = 1; // S = escala del gato y las nubes
+
+// ---------- utilidades ----------
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+const ease = (k, dt) => 1 - Math.exp(-k * dt); // suavizado independiente de los FPS
+const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutBack = t => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+const hex = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const mezcla = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+
+const cielo = { nube: hex("#e3e5f7"), luz: hex("#ffffff"), noche: 0 };
+// ---------- pelajes ----------
+const PELAJES = {
+  naranja: { base: "#f3a259", sombra: "#d97c38", luz: "#ffd7a8", panza: "#fff0dc", raya: "#c96429", nariz: "#e8838f", ojo: "#86c56e", oreja: "#f6b3b8", linea: "#7b3e1d", patron: "atigrado" },
+  negro:   { base: "#2f2d38", sombra: "#1c1b22", luz: "#4c4959", panza: "#393744", nariz: "#5e4c58", ojo: "#f2d14a", oreja: "#6f5965", linea: "#0e0d12", patron: "liso" },
+  blanco:  { base: "#fbf8f4", sombra: "#ddd5cc", luz: "#ffffff", panza: "#ffffff", nariz: "#f1a0aa", ojo: "#7cb9e8", oreja: "#f7c4c9", linea: "#9b8f87", patron: "liso" },
+  calico:  { base: "#fbf6ef", sombra: "#e0d5c8", luz: "#ffffff", panza: "#ffffff", nariz: "#eb9aa4", ojo: "#b4c85a", oreja: "#f5bcc2", linea: "#7d6a5e", patron: "calico", manchaA: "#ee9a4f", manchaB: "#3b3438" }
+};
+let pelaje = PELAJES.naranja;
+
+// ---------- tamaño y huecos libres a los lados de la página ----------
+let hueco = { izq: 0, der: 0 };
+function medirHuecos() {
+  const c = document.querySelector(".contenedor"), rc = c ? c.getBoundingClientRect() : { left: W / 2, right: W / 2 };
+  hueco = { izq: Math.max(0, rc.left - 14), der: Math.min(W, rc.right + 14) };
+}
+function redimensionar() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  lienzo.width = Math.round(W * DPR); lienzo.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  medirHuecos();
+  const lado = Math.min(hueco.izq, W - hueco.der);
+  S = clamp(lado / 300, .5, .82);
+  if (gato) { gato.y = clamp(gato.y, H * .3, H * .88); if (!Zonas.permitida(gato.x)) gato.x = Zonas.meter(gato.x, Zonas.lado(gato.x)); }
+}
+const spriteBrillo = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 32;
+  const g = c.getContext("2d"), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(.25, "rgba(255,250,235,.8)"); r.addColorStop(1, "rgba(255,240,220,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 32, 32); return c;
+})();
+//
+
+
+
+// ---------- nubes ----------
+let nubes = [];
+function aleatorioSemilla(s) { let x = Math.sin(s) * 10000; return x - Math.floor(x); }
+function pintarNube(w, h, base, luz, semilla, suave) {
+  const pad = Math.ceil(suave * 2.2 + 16);
+  const c = document.createElement("canvas");
+  const cw = Math.ceil(w + pad * 2), ch = Math.ceil(h * 1.6 + pad * 2);
+  c.width = Math.ceil(cw * DPR); c.height = Math.ceil(ch * DPR);
+  const g = c.getContext("2d"); g.scale(DPR, DPR);
+  const cx = cw / 2, cy = pad + h * .75;
+  const n = 6 + Math.floor(aleatorioSemilla(semilla) * 3);
+  const bolas = [];
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? .5 : i / (n - 1);
+    const x = cx + (t - .5) * w * .78 + (aleatorioSemilla(semilla + i * 7.1) - .5) * w * .08;
+    const centro = 1 - Math.abs(t - .5) * 1.5;
+    const r = h * (.28 + centro * .3 + aleatorioSemilla(semilla + i * 3.3) * .12);
+    bolas.push({ x, y: cy - r * .35 + (aleatorioSemilla(semilla + i) - .5) * h * .1, r });
+  }
+  // sombra suave debajo
+  g.save(); g.fillStyle = rgb(mezcla(base, [70, 55, 120], .55), .22);
+  g.shadowColor = rgb(mezcla(base, [70, 55, 120], .55), .35); g.shadowBlur = 14;
+  g.beginPath(); g.ellipse(cx, cy + h * .32, w * .42, h * .16, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  // cuerpo de la nube (tono pastel) con bordes difuminados
+  const cuerpo = sombraDe => {
+    g.beginPath();
+    bolas.forEach(b => { g.moveTo(b.x + b.r, b.y); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); });
+    g.moveTo(cx + w * .42, cy); g.ellipse(cx, cy + h * .05, w * .42, h * .26, 0, 0, Math.PI * 2);
+    g.shadowColor = sombraDe; g.shadowBlur = suave; g.fill();
+  };
+  const grad = g.createLinearGradient(0, cy - h * .7, 0, cy + h * .35);
+  grad.addColorStop(0, rgb(luz)); grad.addColorStop(.55, rgb(mezcla(luz, base, .55))); grad.addColorStop(1, rgb(mezcla(base, [120, 100, 170], .18)));
+  g.fillStyle = grad; cuerpo(rgb(base, .9));
+  // volumen: brillos arriba a la izquierda de cada bola
+  g.shadowBlur = 0;
+  bolas.forEach(b => {
+    const r = g.createRadialGradient(b.x - b.r * .35, b.y - b.r * .45, b.r * .05, b.x - b.r * .2, b.y - b.r * .25, b.r * 1.05);
+    r.addColorStop(0, rgb(luz, .95)); r.addColorStop(.5, rgb(luz, .35)); r.addColorStop(1, rgb(luz, 0));
+    g.fillStyle = r; g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill();
+  });
+  // panza un poco más oscura
+  g.globalCompositeOperation = "source-atop";
+  const p = g.createLinearGradient(0, cy, 0, cy + h * .35);
+  p.addColorStop(0, rgb(base, 0)); p.addColorStop(1, rgb(mezcla(base, [110, 90, 160], .35), .45));
+  g.fillStyle = p; g.fillRect(0, cy, cw, ch);
+  return { c, cw, ch, ox: cx, oy: cy - h * .42 }; // (ox, oy) = punto de la superficie donde se apoya el gato
+}
+function crearNube(x, y, tam = 1, opciones = {}) {
+  const w = rand(84, 124) * S * tam, h = w * rand(.48, .58);
+  const sprite = pintarNube(w, h, cielo.nube, cielo.luz, Math.random() * 1000, 10);
+  const nube = { x, y, w, h, sprite, nace: ahora, vida: opciones.vida ?? rand(5.5, 7.5), fade: 2.6, sube: 0, fase: Math.random() * 6, libre: false, peque: tam < .8 };
+  nubes.push(nube);
+  // soplo de partículas al aparecer
+  for (let i = 0; i < (tam < .8 ? 3 : 7); i++) chispas.push({ x: x + rand(-w * .4, w * .4), y: y + rand(-6, 10) * S, vx: rand(-25, 25), vy: rand(-40, -10), vida: rand(.5, 1), t: 0, r: rand(2, 4.5) * S });
+  if (nubes.length > 60) nubes.shift();
+  return nube;
+}
+let chispas = [];
+
+// =====================================================================
+//  EL GATO
+//  Máquina de estados: IDLE → WALKING → JUMPING (impulso + vuelo) → LANDING → IDLE…
+//  · Vista de LADO al caminar o saltar; vista de FRENTE en reposo (IDLE).
+//  · El cambio de vista y de dirección es un "volteo" con scaleX (como girar una carta).
+//  · Saltos con gravedad real (parábola) y squash & stretch al impulsarse y al aterrizar.
+//  · Regla de las 4 zonas: en las zonas 2 y 3 no se despega ni se aterriza.
+// =====================================================================
+const ESTADO = { IDLE: "IDLE", WALKING: "WALKING", JUMPING: "JUMPING", LANDING: "LANDING" };
+const CFG = {
+  gravedad: 2600,       // px/s² (se multiplica por S)
+  velAndar: 95,         // px/s
+  impulso: .22,         // s de anticipación (agacharse) antes de un salto normal
+  impulsoLargo: .34,    // s de anticipación antes del salto largo
+  duraGiro: .26,        // s que tarda en voltearse
+  duraAterrizaje: .3,   // s del estado LANDING
+  saltoMaxX: 210,       // px de un salto normal (×S)
+  saltoMaxY: 170,
+  margenZona: 22        // px de margen dentro de las zonas 1 y 4 (×S)
+};
+const gato = {
+  x: 0, y: 0, dir: 1,
+  estado: ESTADO.IDLE, t: 0, dur: 2,
+  meta: null, deClick: false, paso: null, salto: null,
+  vx: 0, vy: 0, ax: 0, ay: 0, pasoX: 0, marcha: 0,
+  vista: "frente", giro: null, pendiente: null,      // giro = { de, a, dirNueva, t }
+  esc: { y: 1, v: 0, obj: 1 },                       // muelle de squash & stretch
+  inclina: 0,                                         // cabeceo en el aire
+  mira: { x: 0, y: 0 }, miraLibre: { x: 0, y: 0 }, parpadeo: 0, proxParpadeo: 2, oreja: 0, proxOreja: 3,
+  pose: { agachar: 0, andar: 0, aire: 0, sentado: 0, dormido: 0, acicalar: 0 },
+  objetivo: { agachar: 0, andar: 0, aire: 0 },
+  cola: Array.from({ length: 11 }, () => ({ a: -1.9, v: 0 }))
+};
+const COLA_N = 11, COLA_L = 7.2;
+
+// ---------- zonas (el ancho de la pantalla en 4 partes iguales) ----------
+const Zonas = {
+  de: x => x <= hueco.izq ? 1 : x >= hueco.der ? 4 : (x < W / 2 ? 2 : 3),
+  permitida: x => x <= hueco.izq - CFG.margenZona * S || x >= hueco.der + CFG.margenZona * S,
+  borde: lado => lado < 0 ? hueco.izq - CFG.margenZona * S : hueco.der + CFG.margenZona * S,
+  lado: x => x < W / 2 ? -1 : 1,
+  meter: (x, lado) => lado < 0 ? clamp(x, 44 * S, hueco.izq - CFG.margenZona * S) : clamp(x, hueco.der + CFG.margenZona * S, W - 44 * S)
+};
+
+// ---------- cambiar de estado ----------
+function ponerEstado(e, dur = 0) { gato.estado = e; gato.t = 0; gato.dur = dur; }
+// Gira hacia una vista (y dirección) y, cuando termina el volteo, hace "luego"
+function girarY(vista, dir, luego) {
+  const g = gato;
+  if (g.vista === vista && (vista === "frente" || g.dir === dir) && !g.giro) { if (dir) g.dir = dir; luego && luego(); return; }
+  if (g.giro && g.giro.a === vista && g.giro.dirNueva === (dir || g.giro.dirNueva)) { g.pendiente = luego || null; return; } // ya está girando hacia ahí
+  g.giro = { de: g.vista, a: vista, dirVieja: g.dir, dirNueva: dir || g.dir, t: 0 };
+  g.pendiente = luego || null;
+}
+
+// ---------- decidir a dónde ir ----------
+function metaAleatoria() {
+  // a veces cambia de lado (salto largo por encima de la página); casi siempre se queda en su lado
+  const lado = Math.random() < .3 ? -Zonas.lado(gato.x) : Zonas.lado(gato.x);
+  const x = lado < 0 ? rand(40 * S, hueco.izq - CFG.margenZona * S) : rand(hueco.der + CFG.margenZona * S, W - 40 * S);
+  // a veces se queda a la misma altura y va caminando por su lado
+  const misma = lado === Zonas.lado(gato.x) && Math.random() < .4;
+  return { x: Zonas.meter(x, lado), y: misma ? gato.y : rand(H * .34, H * .86) };
+}
+const llegado = () => gato.meta && Math.abs(gato.meta.x - gato.x) < 3 && Math.abs(gato.meta.y - gato.y) < 3;
+
+// Elige el siguiente paso hacia la meta: caminar, salto normal o salto largo
+function planificar() {
+  const g = gato, m = g.meta;
+  if (!m || llegado()) { g.meta = null; g.deClick = false; descansar(); return; }
+  const dx = m.x - g.x, dy = m.y - g.y, zG = Zonas.de(g.x), zM = Zonas.de(m.x);
+  const mismaAltura = Math.abs(dy) < 4 * S;
+  const ladoG = Zonas.lado(g.x), ladoM = Zonas.lado(m.x);
+
+  // 1) De la zona 1 a la 4 (o al revés): salto largo por encima de las zonas 2 y 3
+  if (ladoG !== ladoM) {
+    if (!Zonas.permitida(g.x)) { caminarA(Zonas.borde(ladoG)); return; }
+    saltar(Zonas.meter(m.x, ladoM), m.y, true); return;
+  }
+  // 2) A la misma altura y en el mismo lado: camina (nunca por el medio de la pantalla)
+  if (ladoG !== ladoM) { saltar(Zonas.meter(m.x, ladoM), m.y, true); return; }
+  if (mismaAltura) { caminarA(Zonas.meter(m.x, ladoG)); return; }
+  // 3) Hay que cambiar de altura: solo se salta dentro de las zonas 1 o 4
+  if (!Zonas.permitida(g.x)) {
+    // está en la zona 2-3: camina hasta el borde de la zona permitida más cercana (hacia la meta si puede)
+    const lado = Zonas.permitida(m.x) ? ladoM : ladoG;
+    caminarA(Zonas.borde(lado)); return;
+  }
+  // salto normal dentro de su lado; si la meta está en la zona 2-3, aterriza en el borde y luego camina
+  const destinoX = Zonas.permitida(m.x) && ladoM === ladoG ? m.x : Zonas.borde(ladoG);
+  const jx = clamp(destinoX - g.x, -CFG.saltoMaxX * S, CFG.saltoMaxX * S);
+  const jy = clamp(dy, -CFG.saltoMaxY * S, CFG.saltoMaxY * S);
+  saltar(Zonas.meter(g.x + jx, ladoG), g.y + jy, false);
+}
+function caminarA(x) {
+  const g = gato; x = clamp(x, 40 * S, W - 40 * S);
+  if (Math.abs(x - g.x) < 1) { g.x = x; planificar(); return; }
+  g.paso = { x };
+  girarY("lado", Math.sign(x - g.x), () => ponerEstado(ESTADO.WALKING));
+}
+// Prepara un salto con gravedad real: se calcula la velocidad inicial para pasar por un punto alto y caer justo en el destino
+function saltar(x1, y1, largo) {
+  const g = gato, G = CFG.gravedad * S;
+  const dx = x1 - g.x;
+  const sube = largo ? clamp(Math.abs(dx) * .3, 130 * S, H * .3) : 38 * S + Math.min(60 * S, Math.abs(dx) * .15);
+  const cima = Math.min(g.y, y1) - sube;                       // el punto más alto de la parábola
+  const vy0 = -Math.sqrt(2 * G * (g.y - cima));
+  const T = -vy0 / G + Math.sqrt(2 * (y1 - cima) / G);         // tiempo subiendo + tiempo bajando
+  g.salto = { x0: g.x, y0: g.y, x1, y1, vx: dx / T, vy0, T, G, largo, fase: "impulso", tv: 0 };
+  crearNube(x1, y1, largo ? 1.15 : 1);                         // la nube donde va a caer
+  girarY("lado", Math.sign(dx) || g.dir, () => ponerEstado(ESTADO.JUMPING));
+}
+function descansar() {
+  girarY("frente", gato.dir, () => ponerEstado(ESTADO.IDLE, gato.deClickFin ? rand(4, 6) : rand(2.5, 5)));
+}
+
+// ---------- toques en los huecos libres de los lados ----------
+let anillos = [], puntero = { x: 0, y: 0, t: -99 };
+function irA(px, py) {
+  const g = gato, lado = Zonas.lado(px);
+  g.meta = { x: Zonas.meter(px, lado), y: clamp(py, H * .3, H * .88) };
+  g.deClick = true; g.deClickFin = true;
+  crearNube(g.meta.x, g.meta.y, 1.1, { vida: 9 });
+  anillos.push({ x: g.meta.x, y: g.meta.y, t: 0 });
+  if (g.estado === ESTADO.IDLE || g.estado === ESTADO.WALKING) { if (!g.giro) planificar(); }
+}
+document.addEventListener("pointerdown", e => {
+  if (!activo || e.button > 0) return;
+  if (e.target.closest(".contenedor, button, a, input, select, textarea, label, .fondo-ficha, .mascota, [role=dialog]")) return;
+  if (e.clientX > hueco.izq && e.clientX < hueco.der) return;
+  irA(e.clientX, e.clientY);
+});
+window.addEventListener("pointermove", e => { puntero = { x: e.clientX, y: e.clientY, t: ahora }; }, { passive: true });
+
+// ---------- polvo al aterrizar ----------
+let polvo = [];
+const spritePolvo = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d"), r = g.createRadialGradient(28, 26, 2, 32, 32, 32);
+  r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(.45, "rgba(236,228,250,.75)"); r.addColorStop(.75, "rgba(205,192,235,.35)"); r.addColorStop(1, "rgba(200,185,235,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
+})();
+function soltarPolvo(x, y, fuerza) {
+  for (const lado of [-1, 1]) {
+    for (let i = 0; i < 4 + Math.round(fuerza * 3); i++) {
+      polvo.push({ x: x + lado * rand(8, 26) * S, y: y - rand(0, 5) * S, vx: lado * rand(40, 110) * S * (.6 + fuerza * .6), vy: -rand(8, 30) * S,
+        r0: rand(3, 6) * S, r1: rand(11, 19) * S * (.8 + fuerza * .4), t: 0, vida: rand(.45, .8) });
+    }
+  }
+}
+
+// ---------- actualización del gato ----------
+function actualizarGato(dt) {
+  const g = gato, obj = g.objetivo;
+  const vx0 = g.vx, vy0 = g.vy, x0 = g.x, y0 = g.y;
+  g.t += dt;
+  obj.agachar = 0; obj.andar = 0; obj.aire = 0;
+
+  // volteo (cambio de vista o de dirección)
+  if (g.giro) {
+    g.giro.t += dt;
+    if (g.giro.t >= CFG.duraGiro * .5 && !g.giro.cambiado) { g.giro.cambiado = true; g.vista = g.giro.a; g.dir = g.giro.dirNueva; }
+    if (g.giro.t >= CFG.duraGiro) { g.giro = null; const f = g.pendiente; g.pendiente = null; f && f(); }
+  }
+
+  switch (g.estado) {
+    case ESTADO.IDLE: {
+      if (g.giro) break;
+      if (g.t > g.dur) { g.deClickFin = false; g.meta = metaAleatoria(); planificar(); }
+      break;
+    }
+    case ESTADO.WALKING: {
+      obj.andar = 1;
+      const dx = g.paso.x - g.x;
+      if (Math.sign(dx) && Math.sign(dx) !== g.dir && !g.giro) { girarY("lado", Math.sign(dx), null); }
+      const vMax = CFG.velAndar * S * clamp(Math.abs(dx) / (34 * S), .25, 1);   // frena al llegar
+      g.vx = lerp(g.vx, g.dir * vMax, ease(5, dt));
+      const mov = g.giro ? 0 : g.vx * dt;
+      if (Math.abs(mov) >= Math.abs(dx)) g.x = g.paso.x; else g.x += mov;
+      g.marcha += Math.abs(mov) / (13.5 * S);
+      g.pasoX += Math.abs(mov);
+      if (g.pasoX > 36 * S) { g.pasoX = 0; crearNube(g.x + g.dir * 16 * S, g.y, rand(.85, 1.05)); }
+      if (Math.abs(g.paso.x - g.x) < .5) { g.vx = 0; g.x = g.paso.x; planificar(); }
+      break;
+    }
+    case ESTADO.JUMPING: {
+      const s = g.salto;
+      if (s.fase === "impulso") {                                    // anticipación: se agacha (squash)
+        obj.agachar = 1;
+        g.esc.obj = s.largo ? .78 : .86;
+        if (g.t > (s.largo ? CFG.impulsoLargo : CFG.impulso)) {
+          s.fase = "vuelo"; s.tv = 0;
+          g.esc.obj = 1; g.esc.y = s.largo ? 1.2 : 1.13; g.esc.v = 0;  // al despegar se estira (stretch)
+          soltarPolvo(g.x, g.y, s.largo ? .5 : .2);
+        }
+      } else {                                                       // vuelo: parábola con gravedad
+        obj.aire = 1;
+        s.tv += dt;
+        const t = Math.min(s.tv, s.T);
+        g.x = s.x0 + s.vx * t;
+        g.y = s.y0 + s.vy0 * t + .5 * s.G * t * t;
+        const vyAhora = s.vy0 + s.G * t;
+        g.inclina = clamp(Math.atan2(vyAhora, Math.abs(s.vx) + 1) * .32, -.3, .35);
+        if (s.T - t < .07) g.esc.obj = 1.06;                         // se estira un poco justo antes de tocar
+        if (s.tv >= s.T) {
+          g.x = s.x1; g.y = s.y1; g.inclina = 0;
+          const fuerza = clamp(vyAhora / (1300 * S), .25, 1);
+          g.esc.y = 1 - .24 * fuerza - (s.largo ? .04 : 0); g.esc.v = 0; g.esc.obj = 1;   // aplastamiento al caer
+          soltarPolvo(g.x, g.y, fuerza + (s.largo ? .3 : 0));
+          ponerEstado(ESTADO.LANDING, CFG.duraAterrizaje + (s.largo ? .1 : 0));
+        }
+      }
+      break;
+    }
+    case ESTADO.LANDING: {
+      obj.agachar = g.t < .14 ? .9 : .3;
+      if (g.t > g.dur && !g.giro && !g.pendiente) { g.dur = 1e9; planificar(); }   // una sola vez
+      break;
+    }
+  }
+  if (g.estado !== ESTADO.WALKING) g.vx = (g.x - x0) / Math.max(dt, 1e-4);
+  g.vy = (g.y - y0) / Math.max(dt, 1e-4);
+  g.ax = (g.vx - vx0) / Math.max(dt, 1e-4); g.ay = (g.vy - vy0) / Math.max(dt, 1e-4);
+  if (g.estado !== ESTADO.JUMPING) g.inclina = lerp(g.inclina, 0, ease(10, dt));
+
+  // muelle del squash & stretch (rebota un poco al volver a 1)
+  g.esc.v += ((g.esc.obj - g.esc.y) * 190 - g.esc.v * 13) * dt;
+  g.esc.y += g.esc.v * dt;
+
+  Object.keys(obj).forEach(k => { g.pose[k] = lerp(g.pose[k], obj[k], ease(k === "andar" ? 6 : 15, dt)); });
+
+  // ojos: en reposo miran al usuario (o al puntero si se mueve); andando, hacia delante
+  let mx = 0, my = 0;
+  if (g.vista === "frente") {
+    if (ahora - puntero.t < 4) { const dx = puntero.x - g.x, dy = puntero.y - (g.y - 85 * S), d = Math.hypot(dx, dy) || 1; const k = Math.min(1, d / (160 * S)); mx = dx / d * k; my = dy / d * k; }
+    else { if (Math.random() < dt * .5) g.miraLibre = Math.random() < .55 ? { x: 0, y: 0 } : { x: rand(-.9, .9), y: rand(-.5, .4) }; mx = g.miraLibre.x; my = g.miraLibre.y; }
+  } else if (g.estado === ESTADO.JUMPING) { mx = 1; my = g.salto ? clamp((g.salto.y1 - g.y) / (150 * S), -.8, .8) : 0; }
+  else { mx = 1; my = .1; }
+  g.mira.x = lerp(g.mira.x, mx, ease(9, dt)); g.mira.y = lerp(g.mira.y, my, ease(9, dt));
+  g.proxParpadeo -= dt;
+  if (g.proxParpadeo < 0) { g.parpadeo = 1; g.proxParpadeo = rand(2.2, 5.5); }
+  g.parpadeo = Math.max(0, g.parpadeo - dt * 7);
+  g.proxOreja -= dt;
+  if (g.proxOreja < 0) { g.oreja = 1; g.proxOreja = rand(2.5, 6); }
+  g.oreja = Math.max(0, g.oreja - dt * 4);
+  actualizarCola(dt);
+}
+
+// ---------- esqueleto de lado (x hacia delante, y hacia abajo, pies en y = 0) ----------
+const mez = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
+function esqueleto() {
+  const g = gato, p = g.pose;
+  const bote = Math.sin(g.marcha * 2) * 1.6 * p.andar;
+  let H = { x: -30, y: -45 }, Sh = { x: 26, y: -47 }, C = { x: 50, y: -68 };
+  H.y += bote; Sh.y += bote * .8; C.y += bote * .6 + Math.sin(g.marcha) * .8 * p.andar;
+  H.y += 10 * p.agachar; Sh.y += 13 * p.agachar; C.y += 13 * p.agachar; C.x -= 2 * p.agachar; H.x -= 3 * p.agachar;
+  H = mez(H, { x: -36, y: -46 }, p.aire); Sh = mez(Sh, { x: 31, y: -50 }, p.aire); C = mez(C, { x: 56, y: -66 }, p.aire);
+  return { H, Sh, C };
+}
+
+// ---------- cola de lado con física suave ----------
+function baseCola(esq) {
+  const u = norm(esq.Sh.x - esq.H.x, esq.Sh.y - esq.H.y), n = { x: -u.y, y: u.x };
+  return { x: esq.H.x - u.x * 15 - n.x * 6, y: esq.H.y - u.y * 15 - n.y * 6 };
+}
+function colaDeseada() {
+  const p = gato.pose, t = ahora, out = [];
+  const sway = Math.sin(t * (p.andar > .3 ? 4.2 : 1.5)) * (p.andar > .3 ? .16 : .1);
+  const wPie = Math.max(0, 1 - p.aire - p.agachar);
+  for (let i = 0; i < COLA_N; i++) {
+    const pie = -1.95 + sway + i * (i > 5 ? .17 : .03) + Math.sin(t * 2.2 - i * .55) * .04 * i / COLA_N;
+    const aire = -Math.PI + .35 - i * .02 + Math.sin(t * 9 - i) * .05;
+    const agach = -Math.PI + .25 + Math.sin(t * 22 - i * .9) * .08 * i / COLA_N + i * .03;   // tiembla antes de saltar
+    out.push((pie * wPie + aire * p.aire + agach * p.agachar) / (wPie + p.aire + p.agachar || 1));
+  }
+  return out;
+}
+function actualizarCola(dt) {
+  const d = colaDeseada(), g = gato;
+  const axL = clamp(g.ax * g.dir, -4000, 4000), ayL = clamp(g.ay, -4000, 4000);
+  for (let i = 0; i < COLA_N; i++) {
+    const c = g.cola[i];
+    while (d[i] - c.a > Math.PI) c.a += Math.PI * 2;
+    while (d[i] - c.a < -Math.PI) c.a -= Math.PI * 2;
+    const rigidez = 70 - i * 4.5, amort = 9 - i * .3;
+    const par = (Math.cos(c.a) * -ayL - Math.sin(c.a) * -axL) * .0011 * (i + 1) / COLA_N;   // inercia
+    c.v += ((d[i] - c.a) * rigidez - c.v * amort + par * 60) * dt;
+    c.a += c.v * dt;
+  }
+}
+
+// ---------- actualización ----------
+let ahora = 0;
+function actualizar(dt) {
+  ahora += dt;
+  actualizarGato(dt);
+  const g = gato;
+  // nubes: la que está debajo del gato no se desvanece
+  nubes.forEach(n => {
+    const debajo = Math.abs(n.x - g.x) < n.w * .45 && Math.abs(n.y - g.y) < 14 * S && !(g.estado === ESTADO.JUMPING && g.salto && g.salto.fase === "vuelo");
+    if (debajo) { n.vida = Math.max(n.vida, 2.5); n.libre = false; }
+    else { n.vida -= dt; if (n.vida < 3.5) n.libre = true; }
+    if (n.libre) n.sube += dt * 5 * S;
+  });
+  nubes = nubes.filter(n => n.vida > -n.fade);
+  // si el gato se queda sin nube debajo, aparece una
+  if (g.estado !== ESTADO.JUMPING && !nubes.some(n => Math.abs(n.x - g.x) < n.w * .45 && Math.abs(n.y - g.y) < 14 * S)) crearNube(g.x, g.y, 1);
+
+  polvo.forEach(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= Math.pow(.04, dt); q.vy *= Math.pow(.2, dt); });
+  polvo = polvo.filter(q => q.t < q.vida);
+  chispas.forEach(c => { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vy -= 10 * dt; });
+  chispas = chispas.filter(c => c.t < c.vida);
+  anillos.forEach(a => a.t += dt); anillos = anillos.filter(a => a.t < 1);
+}
+
+// ---------- dibujo ----------
+function norm(x, y) { const l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; }
+function ik(r, t, l1, l2, signo) {
+  let dx = t.x - r.x, dy = t.y - r.y; let d = Math.hypot(dx, dy);
+  const max = l1 + l2 - .01;
+  if (d > max) { dx *= max / d; dy *= max / d; d = max; }
+  d = Math.max(d, Math.abs(l1 - l2) + .01);
+  const a = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
+  const th = Math.atan2(dy, dx) + a * signo;
+  const k = { x: r.x + Math.cos(th) * l1, y: r.y + Math.sin(th) * l1 };
+  return { k, p: { x: r.x + dx, y: r.y + dy } };
+}
+
+
+
+function dibujarNubes() {
+  nubes.slice().sort((a, b) => a.y - b.y).forEach(n => {
+    const edad = ahora - n.nace;
+    const crece = easeOutBack(clamp(edad / .6, 0, 1));
+    const alfa = n.vida < 0 ? clamp(1 + n.vida / n.fade, 0, 1) : 1;
+    const bob = n.libre ? Math.sin(ahora * 1.2 + n.fase) * 3 * S : 0;
+    const sp = n.sprite;
+    ctx.save();
+    ctx.globalAlpha = alfa * clamp(edad / .25, 0, 1) * (n.peque ? .9 : 1);
+    ctx.translate(n.x, n.y - n.sube + bob);
+    ctx.scale(crece * (1 + Math.sin(ahora * .9 + n.fase) * .01), crece);
+    ctx.drawImage(sp.c, -sp.ox, -sp.oy, sp.cw, sp.ch);
+    ctx.restore();
+  });
+}
+function dibujarPolvo() {
+  polvo.forEach(q => {
+    const k = q.t / q.vida, r = lerp(q.r0, q.r1, 1 - Math.pow(1 - k, 3));
+    ctx.globalAlpha = (1 - k) * (1 - k) * .9;
+    ctx.drawImage(spritePolvo, q.x - r, q.y - r, r * 2, r * 2);
+  });
+  ctx.globalAlpha = 1;
+}
+// Zonas (se ven al activar ▦): 1 y 4 libres; 2 y 3 sin despegar ni aterrizar
+
+function dibujarChispas() {
+  ctx.globalCompositeOperation = "lighter";
+  chispas.forEach(c => { const a = 1 - c.t / c.vida; ctx.globalAlpha = a * .9; const r = c.r * 3; ctx.drawImage(spriteBrillo, c.x - r, c.y - r, r * 2, r * 2); });
+  anillos.forEach(a => {
+    ctx.globalAlpha = (1 - a.t) * .7; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(a.x, a.y, (20 + a.t * 50) * S, (7 + a.t * 16) * S, 0, 0, Math.PI * 2); ctx.stroke();
+  });
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+}
+
+// ---------- dibujo del gato: sombra + volteo + vista de lado o de frente ----------
+function dibujarGato() {
+  const g = gato;
+  // sombra (en el aire se hace pequeña y clara)
+  let suelo = g.y, alt = 0;
+  if (g.estado === ESTADO.JUMPING && g.salto.fase === "vuelo") {
+    const s = g.salto, p = clamp(s.tv / s.T, 0, 1);
+    suelo = lerp(s.y0, s.y1, p); alt = clamp((suelo - g.y) / (160 * S), 0, 1);
+  }
+  ctx.fillStyle = `rgba(70,50,120,${.16 * (1 - alt * .8)})`;
+  ctx.beginPath(); ctx.ellipse(g.x, suelo + 1, (g.vista === "frente" ? 36 : 46) * S * (1 - alt * .5), 7 * S * (1 - alt * .4), 0, 0, Math.PI * 2); ctx.fill();
+
+  // volteo: el ancho baja a casi 0 y vuelve, cambiando de vista/dirección a mitad
+  let ancho = 1;
+  if (g.giro) { const p = clamp(g.giro.t / CFG.duraGiro, 0, 1); ancho = Math.max(.06, Math.abs(1 - p * 2)); }
+  const ey = g.esc.y, ex = 1 + (1 - ey) * .85;             // squash & stretch (conserva el volumen aprox.)
+  ctx.save();
+  ctx.translate(g.x, g.y);
+  ctx.scale(S * ex * ancho * (g.vista === "lado" ? g.dir : 1), S * ey);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (g.vista === "lado") { ctx.rotate(g.inclina); gatoLado(); } else gatoFrente();
+  ctx.restore();
+}
+function gatoLado() {
+  const g = gato, p = g.pose, c = pelaje, esq = esqueleto();
+  const { H: Hp, Sh, C } = esq;
+  const u = norm(Sh.x - Hp.x, Sh.y - Hp.y), n = { x: -u.y, y: u.x };
+  const cadera = { x: Hp.x + 4, y: Hp.y + 8 }, hombro = { x: Sh.x - 2, y: Sh.y + 10 };
+  // pies: ciclo de caminata (pares en diagonal)
+  const fase = g.marcha, paso = 12 * p.andar, alza = 9 * p.andar;
+  const pieAndar = (base, ph) => ({ x: base + Math.cos(ph) * paso, y: -Math.max(0, -Math.sin(ph)) * alza });
+  const pies = {
+    dl: pieAndar(Sh.x + 2, fase), dlL: pieAndar(Sh.x + 6, fase + Math.PI),
+    tr: pieAndar(Hp.x + 4, fase + Math.PI), trL: pieAndar(Hp.x + 8, fase)
+  };
+  // en el aire: delanteras hacia delante, traseras estiradas hacia atrás
+  const subiendo = g.salto && g.estado === ESTADO.JUMPING && g.salto.fase === "vuelo" && (g.salto.vy0 + g.salto.G * g.salto.tv) < 0;
+  [["dl", 0], ["dlL", 4]].forEach(([k, o]) => { pies[k] = mez(pies[k], { x: Sh.x + (subiendo ? 14 : 22) + o, y: Sh.y + (subiendo ? 26 : 32) }, p.aire); });
+  [["tr", 0], ["trL", 4]].forEach(([k, o]) => { pies[k] = mez(pies[k], { x: Hp.x - (subiendo ? 22 : 12) + o, y: Hp.y + (subiendo ? 34 : 30) }, p.aire); });
+  const colorLejos = mezclaHex(c.base, c.sombra, .55);
+  pata({ x: hombro.x + 4, y: hombro.y - 2 }, pies.dlL, 23, 23, 1, colorLejos, c, true);
+  pata({ x: cadera.x + 4, y: cadera.y - 2 }, pies.trL, 24, 24, 1, colorLejos, c, true);
+  dibujarCola(esq, c);
+  cuerpo(Hp, Sh, c, u, n);
+  pata(cadera, pies.tr, 24, 24, 1, c.base, c, false);
+  pata(hombro, pies.dl, 23, 23, 1, c.base, c, false);
+  ctx.fillStyle = c.base;
+  ctx.beginPath(); ctx.ellipse(lerp(Sh.x, C.x, .45), lerp(Sh.y, C.y, .45) + 2, 14, 15, Math.atan2(C.y - Sh.y, C.x - Sh.x), 0, Math.PI * 2); ctx.fill();
+  cabeza(C, c);
+}
+
+// Vista de frente: sentado mirando al usuario
+function gatoFrente() {
+  const g = gato, c = pelaje, t = ahora;
+  const resp = Math.sin(t * 2.4) * .8;                          // respiración
+  const agach = g.pose.agachar;
+  // cola: sale por detrás a un lado y se enrolla por delante de las patas, con la punta moviéndose
+  const punta = Math.sin(t * 1.6) * 5, puntaY = Math.sin(t * 1.6 + 1) * 2;
+  const cola = col => {
+    ctx.strokeStyle = col; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(22, -14); ctx.bezierCurveTo(46, -8, 40, 6, 16, 2); ctx.bezierCurveTo(2, 0, -12, -2 + puntaY, -24 + punta, -6 + puntaY); ctx.stroke();
+  };
+  // muslos traseros a los lados
+  const muslo = lado => {
+    const gm = ctx.createRadialGradient(lado * 20, -22, 3, lado * 22, -14, 20);
+    gm.addColorStop(0, c.luz); gm.addColorStop(.6, c.base); gm.addColorStop(1, c.sombra);
+    ctx.fillStyle = gm; ctx.beginPath(); ctx.ellipse(lado * 22, -15 + agach * 2, 17, 15, lado * .25, 0, Math.PI * 2); ctx.fill();
+    if (c.patron === "atigrado") { ctx.strokeStyle = c.raya; ctx.lineWidth = 2.6; ctx.globalAlpha = .7; [-6, 1].forEach(dy => { ctx.beginPath(); ctx.moveTo(lado * 34, -20 + dy); ctx.quadraticCurveTo(lado * 26, -16 + dy, lado * 22, -9 + dy); ctx.stroke(); }); ctx.globalAlpha = 1; }
+    if (c.patron === "calico" && lado > 0) { ctx.fillStyle = c.manchaB; ctx.beginPath(); ctx.ellipse(26, -18, 10, 8, .3, 0, Math.PI * 2); ctx.fill(); }
+    // pata trasera asomando
+    ctx.fillStyle = c.panza; ctx.beginPath(); ctx.ellipse(lado * 30, -3, 8, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  };
+  muslo(-1); muslo(1);
+  // cuerpo en forma de pera
+  ctx.save(); ctx.translate(0, agach * 3); ctx.scale(1, 1 + resp * .008);
+  ctx.beginPath();
+  ctx.moveTo(-13, -66);
+  ctx.bezierCurveTo(-26, -54, -32, -26, -26, -6);
+  ctx.quadraticCurveTo(0, 2, 26, -6);
+  ctx.bezierCurveTo(32, -26, 26, -54, 13, -66);
+  ctx.closePath();
+  const gc = ctx.createLinearGradient(-30, 0, 30, 0);
+  gc.addColorStop(0, c.sombra); gc.addColorStop(.3, c.base); gc.addColorStop(.7, c.base); gc.addColorStop(1, c.sombra);
+  ctx.fillStyle = gc; ctx.fill();
+  ctx.save(); ctx.clip();
+  if (c.patron === "atigrado") {
+    ctx.strokeStyle = c.raya; ctx.lineWidth = 3; ctx.globalAlpha = .7;
+    [-46, -34, -22].forEach(y => { [-1, 1].forEach(l => { ctx.beginPath(); ctx.moveTo(l * 30, y); ctx.quadraticCurveTo(l * 20, y + 3, l * 16, y + 9); ctx.stroke(); }); });
+    ctx.globalAlpha = 1;
+  } else if (c.patron === "calico") {
+    ctx.fillStyle = c.manchaA; ctx.beginPath(); ctx.ellipse(-20, -40, 13, 16, .2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c.manchaB; ctx.beginPath(); ctx.ellipse(22, -52, 10, 9, -.2, 0, Math.PI * 2); ctx.fill();
+  }
+  // pechera clara
+  ctx.fillStyle = c.panza; ctx.globalAlpha = c === PELAJES.negro ? .3 : .95;
+  ctx.beginPath(); ctx.ellipse(0, -40, 12, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.restore(); ctx.restore();
+  // patas delanteras
+  [-1, 1].forEach(l => {
+    const x = l * 9;
+    ctx.strokeStyle = c.base; ctx.lineWidth = 11.5;
+    ctx.beginPath(); ctx.moveTo(x, -38 + agach * 4); ctx.lineTo(x * 1.05, -5); ctx.stroke();
+    if (c.patron === "atigrado") { ctx.strokeStyle = c.raya; ctx.lineWidth = 2.2; ctx.globalAlpha = .55; [-26, -17].forEach(y => { ctx.beginPath(); ctx.moveTo(x - 4.5, y); ctx.lineTo(x + 4.5, y); ctx.stroke(); }); ctx.globalAlpha = 1; }
+    ctx.fillStyle = c === PELAJES.negro ? c.luz : c.panza;
+    ctx.beginPath(); ctx.ellipse(x * 1.05, -3.5, 7.5, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = mezclaHex(c.sombra, c.linea, .4); ctx.lineWidth = .9; ctx.globalAlpha = .6;
+    [-2.2, 2.2].forEach(d => { ctx.beginPath(); ctx.moveTo(x * 1.05 + d, -6.5); ctx.lineTo(x * 1.05 + d, -1.5); ctx.stroke(); });
+    ctx.globalAlpha = 1;
+  });
+  cola(c.patron === "calico" ? c.manchaA : c.base);
+  if (c.patron === "atigrado") { ctx.save(); ctx.setLineDash([4, 5]); cola(c.raya); ctx.restore(); }
+  ctx.fillStyle = c.patron === "atigrado" ? c.raya : c.patron === "calico" ? c.manchaB : c.base;
+  ctx.beginPath(); ctx.arc(-24 + punta, -6 + puntaY, 4, 0, Math.PI * 2); ctx.fill();
+  cabezaFrente({ x: 0, y: -84 + resp * .5 + agach * 6 }, c);
+}
+function cabezaFrente(C, c) {
+  const g = gato, t = ahora;
+  const incl = Math.sin(t * .8) * .05 + g.mira.x * .08;
+  ctx.save(); ctx.translate(C.x, C.y); ctx.rotate(incl);
+  const tw = g.oreja * Math.sin(g.oreja * 18) * .3;
+  oreja(-14, -13, -.38 - tw * .6, c, false, true);
+  oreja(14, -13, .38 + tw, c, false);
+  const gr = ctx.createRadialGradient(-5, -9, 3, 0, 0, 28);
+  gr.addColorStop(0, c.luz); gr.addColorStop(.55, c.base); gr.addColorStop(1, c.sombra);
+  ctx.fillStyle = gr;
+  ctx.beginPath(); ctx.ellipse(0, 0, 24, 20, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-15, 7, 11, 8.5, .45, 0, Math.PI * 2); ctx.ellipse(15, 7, 11, 8.5, -.45, 0, Math.PI * 2); ctx.fill();
+  if (c.patron === "atigrado") {
+    ctx.strokeStyle = c.raya; ctx.lineWidth = 2.6; ctx.globalAlpha = .8;
+    [[-6, -19, -4, -11], [0, -20, 0, -11.5], [6, -19, 4, -11]].forEach(([a, b, cc, d]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(cc, d); ctx.stroke(); });
+    ctx.lineWidth = 2; [-1, 1].forEach(l => { [[0, 2], [5, 6]].forEach(([y1, y2]) => { ctx.beginPath(); ctx.moveTo(l * 24, y1); ctx.lineTo(l * 17, y2); ctx.stroke(); }); });
+    ctx.globalAlpha = 1;
+  } else if (c.patron === "calico") {
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 24, 20, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = c.manchaB; ctx.beginPath(); ctx.ellipse(14, -12, 13, 10, .3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c.manchaA; ctx.beginPath(); ctx.ellipse(-14, -11, 12, 10, -.3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle = c.panza; ctx.globalAlpha = c === PELAJES.negro ? .3 : .9;
+  ctx.beginPath(); ctx.ellipse(-5, 8, 7, 5.5, 0, 0, Math.PI * 2); ctx.ellipse(5, 8, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(255,130,150,.28)";
+  ctx.beginPath(); ctx.ellipse(-14, 5, 4.5, 2.6, 0, 0, Math.PI * 2); ctx.ellipse(14, 5, 4.5, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+  ojo(-9.5, -1.5, 5.4, c, false, false, 1);
+  ojo(9.5, -1.5, 5.4, c, false, false, 1);
+  ctx.fillStyle = c.nariz;
+  ctx.beginPath(); ctx.moveTo(-2.6, 4); ctx.lineTo(2.6, 4); ctx.lineTo(0, 6.8); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = c.linea; ctx.lineWidth = 1.1; ctx.globalAlpha = .75;
+  ctx.beginPath(); ctx.moveTo(0, 6.8); ctx.lineTo(0, 8.2); ctx.quadraticCurveTo(-1.8, 10.4, -3.8, 9); ctx.moveTo(0, 8.2); ctx.quadraticCurveTo(1.8, 10.4, 3.8, 9); ctx.stroke();
+  ctx.globalAlpha = 1;
+  const bw = Math.sin(t * 3) * .05;
+  ctx.strokeStyle = c === PELAJES.negro ? "rgba(255,255,255,.75)" : "rgba(255,255,255,.95)"; ctx.lineWidth = .8;
+  [[-.1, 0], [.03, 2], [.16, 4]].forEach(([a, dy]) => {
+    [-1, 1].forEach(l => { ctx.beginPath(); ctx.moveTo(l * 8, 7 + dy * .4); ctx.quadraticCurveTo(l * 20, 5 + dy, l * 32, 3 + dy * 2 + a * 20 + bw * 20 * l); ctx.stroke(); });
+  });
+  ctx.restore();
+}
+function mezclaHex(a, b, t) { return rgb(mezcla(hex(a), hex(b), t)); }
+function pata(raiz, pie, l1, l2, _s, color, c, lejos, oculta) {
+  const r = ik(raiz, pie, l1, l2, 1);
+  if (!oculta) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 11.5; ctx.beginPath(); ctx.moveTo(raiz.x, raiz.y); ctx.lineTo(r.k.x, r.k.y); ctx.stroke();
+    ctx.lineWidth = 9.5; ctx.beginPath(); ctx.moveTo(r.k.x, r.k.y); ctx.lineTo(r.p.x, r.p.y - 2); ctx.stroke();
+    if (c.patron === "atigrado" && !lejos) {
+      ctx.strokeStyle = c.raya; ctx.lineWidth = 2.4; ctx.globalAlpha = .55;
+      [.35, .65].forEach(t => { const x = lerp(r.k.x, r.p.x, t), y = lerp(r.k.y, r.p.y, t); ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + 4, y - 1); ctx.stroke(); });
+      ctx.globalAlpha = 1;
+    }
+  }
+  // pata (almohadilla)
+  ctx.fillStyle = lejos ? color : c.patron === "liso" && c === PELAJES.negro ? c.luz : c.panza;
+  ctx.beginPath(); ctx.ellipse(r.p.x + 2, r.p.y - 2.5, 7, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+  if (!lejos) {
+    ctx.strokeStyle = mezclaHex(c.sombra, c.linea, .4); ctx.lineWidth = .9; ctx.globalAlpha = .6;
+    [0, 3].forEach(dx => { ctx.beginPath(); ctx.moveTo(r.p.x + 2 + dx, r.p.y - 4.5); ctx.lineTo(r.p.x + 2 + dx, r.p.y - 1); ctx.stroke(); });
+    ctx.globalAlpha = 1;
+  }
+}
+function trazoCuerpo(Hp, Sh, u, n, rH, rS) {
+  const ang = v => Math.atan2(v.y, v.x);
+  ctx.beginPath();
+  ctx.moveTo(Hp.x - n.x * rH, Hp.y - n.y * rH);
+  const m = { x: (Hp.x + Sh.x) / 2, y: (Hp.y + Sh.y) / 2 };
+  ctx.quadraticCurveTo(m.x - n.x * (rH + 1), m.y - n.y * (rH + 1), Sh.x - n.x * rS, Sh.y - n.y * rS);
+  ctx.arc(Sh.x, Sh.y, rS, ang({ x: -n.x, y: -n.y }), ang(n), false);
+  ctx.quadraticCurveTo(m.x + n.x * (rH + 6), m.y + n.y * (rH + 6), Hp.x + n.x * rH, Hp.y + n.y * rH);
+  ctx.arc(Hp.x, Hp.y, rH, ang(n), ang({ x: -n.x, y: -n.y }), false);
+  ctx.closePath();
+}
+function cuerpo(Hp, Sh, c, u, n) {
+  const rH = 20, rS = 18;
+  trazoCuerpo(Hp, Sh, u, n, rH, rS);
+  const m = { x: (Hp.x + Sh.x) / 2, y: (Hp.y + Sh.y) / 2 };
+  const gr = ctx.createLinearGradient(m.x - n.x * 22, m.y - n.y * 22, m.x + n.x * 24, m.y + n.y * 24);
+  gr.addColorStop(0, c.luz); gr.addColorStop(.35, c.base); gr.addColorStop(.78, c.base); gr.addColorStop(1, c.panza);
+  ctx.fillStyle = gr; ctx.fill();
+  ctx.save(); ctx.clip();
+  if (c.patron === "atigrado") {
+    ctx.strokeStyle = c.raya; ctx.lineWidth = 4; ctx.globalAlpha = .75;
+    for (let i = 0; i < 5; i++) {
+      const t = .12 + i * .19, x = lerp(Hp.x, Sh.x, t), y = lerp(Hp.y, Sh.y, t);
+      ctx.beginPath(); ctx.moveTo(x - n.x * 22, y - n.y * 22);
+      ctx.quadraticCurveTo(x - n.x * 6 + u.x * 4, y - n.y * 6 + u.y * 4, x + n.x * 6 + u.x * 1, y + n.y * 6 + u.y * 1); ctx.stroke();
+    }
+  } else if (c.patron === "calico") {
+    ctx.fillStyle = c.manchaA; ctx.beginPath(); ctx.ellipse(lerp(Hp.x, Sh.x, .25) - n.x * 10, lerp(Hp.y, Sh.y, .25) - n.y * 10, 17, 13, Math.atan2(u.y, u.x) + .3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c.manchaB; ctx.beginPath(); ctx.ellipse(lerp(Hp.x, Sh.x, .7) - n.x * 14, lerp(Hp.y, Sh.y, .7) - n.y * 14, 12, 9, Math.atan2(u.y, u.x) - .2, 0, Math.PI * 2); ctx.fill();
+  }
+  // brillo suave en el lomo
+  ctx.globalAlpha = .35; ctx.strokeStyle = c.luz; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(lerp(Hp.x, Sh.x, .15) - n.x * 16, lerp(Hp.y, Sh.y, .15) - n.y * 16); ctx.quadraticCurveTo(m.x - n.x * 20, m.y - n.y * 20, lerp(Hp.x, Sh.x, .85) - n.x * 15, lerp(Hp.y, Sh.y, .85) - n.y * 15); ctx.stroke();
+  ctx.restore();
+}
+function dibujarCola(esq, c) {
+  const b = baseCola(esq);
+  const pts = [b];
+  gato.cola.forEach((s, i) => { const pr = pts[i]; pts.push({ x: pr.x + Math.cos(s.a) * COLA_L, y: pr.y + Math.sin(s.a) * COLA_L }); });
+  for (let i = 0; i < pts.length - 1; i++) {
+    const w = lerp(8.5, 5.5, i / (pts.length - 1));
+    let col = c.base;
+    if (c.patron === "atigrado" && i % 2 === 1 && i > 0) col = c.raya;
+    if (c.patron === "calico" && i >= pts.length - 4) col = c.manchaB;
+    if (c.patron === "calico" && i >= 2 && i <= 4) col = c.manchaA;
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y);
+    const nx = pts[i + 1];
+    ctx.lineTo(nx.x, nx.y); ctx.stroke();
+  }
+  // punta mullida
+  const fin = pts[pts.length - 1];
+  ctx.fillStyle = c.patron === "atigrado" ? c.raya : c.patron === "calico" ? c.manchaB : c.base;
+  ctx.beginPath(); ctx.arc(fin.x, fin.y, 3.6, 0, Math.PI * 2); ctx.fill();
+}
+function oreja(x, y, rot, c, lejos) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = lejos ? mezclaHex(c.base, c.sombra, .5) : c.base;
+  ctx.beginPath(); ctx.moveTo(-8, 4); ctx.quadraticCurveTo(-6, -10, 0, -16); ctx.quadraticCurveTo(6, -10, 8, 4); ctx.closePath(); ctx.fill();
+  if (!lejos) {
+    ctx.fillStyle = c.oreja; ctx.beginPath(); ctx.moveTo(-4.5, 2); ctx.quadraticCurveTo(-3.5, -7, 0, -11); ctx.quadraticCurveTo(3.5, -7, 4.5, 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = c.luz; ctx.lineWidth = .9; ctx.globalAlpha = .8;
+    [-1.5, 1.5].forEach(dx => { ctx.beginPath(); ctx.moveTo(dx, 2); ctx.lineTo(dx * 1.6, -5); ctx.stroke(); });
+    ctx.globalAlpha = 1;
+  }
+  if (c.patron === "calico" && !lejos) {
+    ctx.save(); ctx.beginPath(); ctx.moveTo(-8, 4); ctx.quadraticCurveTo(-6, -10, 0, -16); ctx.quadraticCurveTo(6, -10, 8, 4); ctx.closePath(); ctx.clip();
+    ctx.fillStyle = c.manchaB; ctx.fillRect(-9, -17, 18, 12); ctx.fillStyle = c.oreja; ctx.globalAlpha = .55;
+    ctx.beginPath(); ctx.moveTo(-4.5, 2); ctx.quadraticCurveTo(-3.5, -7, 0, -11); ctx.quadraticCurveTo(3.5, -7, 4.5, 2); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+}
+function cabeza(C, c) {
+  const g = gato, p = g.pose, t = ahora;
+  const incl = Math.sin(t * .9) * .04 + 0 + p.acicalar * (.35 + Math.sin(t * 9) * .05) + p.dormido * .25 - p.aire * .1;
+  ctx.save(); ctx.translate(C.x, C.y); ctx.rotate(incl);
+  const tw = g.oreja * Math.sin(g.oreja * 18) * .3;
+  // orejas (la de atrás primero)
+  oreja(-8, -12, -.35 + tw * .5 - p.dormido * .25, c, true);
+  oreja(8, -14, .28 + tw - p.dormido * .3, c, false);
+  // cabeza con mejillas mullidas
+  const gr = ctx.createRadialGradient(-4, -8, 3, 0, 0, 24);
+  gr.addColorStop(0, c.luz); gr.addColorStop(.55, c.base); gr.addColorStop(1, c.sombra);
+  ctx.fillStyle = gr;
+  ctx.beginPath(); ctx.ellipse(0, 0, 20, 17, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-12, 6, 10, 8, .4, 0, Math.PI * 2); ctx.ellipse(13, 6, 10, 8, -.4, 0, Math.PI * 2); ctx.fill();
+  // patrón
+  if (c.patron === "atigrado") {
+    ctx.strokeStyle = c.raya; ctx.lineWidth = 2.6; ctx.globalAlpha = .8;
+    [[-4, -16, -3, -9], [2, -16.5, 2, -9.5], [8, -15, 6, -9]].forEach(([a, b, cc, d]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(cc, d); ctx.stroke(); });
+    ctx.lineWidth = 2; [[-19, 0, -13, 2], [-19, 5, -13, 6], [19, 0, 14, 2]].forEach(([a, b, cc, d]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(cc, d); ctx.stroke(); });
+    ctx.globalAlpha = 1;
+  } else if (c.patron === "calico") {
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 20, 17, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = c.manchaB; ctx.beginPath(); ctx.ellipse(10, -11, 12, 9, .3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = c.manchaA; ctx.beginPath(); ctx.ellipse(-12, -9, 10, 9, -.3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // hocico claro
+  ctx.fillStyle = c.panza; ctx.globalAlpha = c === PELAJES.negro ? .35 : .9;
+  ctx.beginPath(); ctx.ellipse(4, 7, 9, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  // coloretes
+  ctx.fillStyle = "rgba(255,130,150,.28)";
+  ctx.beginPath(); ctx.ellipse(-9, 5, 4.5, 2.6, 0, 0, Math.PI * 2); ctx.ellipse(16, 5, 4, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+  // ojos
+  const cerrado = p.dormido > .5 ? 1 : p.acicalar > .5 ? 1 : 0;
+  const feliz = p.acicalar > .5;
+  ojo(-5, -1, 4.6, c, cerrado, feliz, .85);
+  ojo(10, -1.5, 5, c, cerrado, feliz, 1);
+  // nariz y boca
+  ctx.fillStyle = c.nariz;
+  ctx.beginPath(); ctx.moveTo(4.5, 4); ctx.lineTo(8.5, 4); ctx.lineTo(6.5, 6.6); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = c.linea; ctx.lineWidth = 1.1; ctx.globalAlpha = .75;
+  ctx.beginPath(); ctx.moveTo(6.5, 6.6); ctx.lineTo(6.5, 8); ctx.quadraticCurveTo(5, 10, 3.2, 8.8); ctx.moveTo(6.5, 8); ctx.quadraticCurveTo(8, 10, 9.8, 8.8); ctx.stroke();
+  ctx.globalAlpha = 1;
+  if (p.acicalar > .5 && Math.sin(t * 9) > 0) { ctx.fillStyle = "#f58fa2"; ctx.beginPath(); ctx.ellipse(6.8, 10.5, 1.8, 2.4, 0, 0, Math.PI * 2); ctx.fill(); }
+  // bigotes que se mueven un poco
+  const bw = Math.sin(t * 3) * .05;
+  ctx.strokeStyle = c === PELAJES.negro ? "rgba(255,255,255,.75)" : "rgba(255,255,255,.95)"; ctx.lineWidth = .8;
+  [[-.12, 0], [.02, 2], [.16, 4]].forEach(([a, dy]) => {
+    ctx.beginPath(); ctx.moveTo(12, 6 + dy * .4); ctx.quadraticCurveTo(22, 4 + dy, 31, 2 + dy * 2 + a * 20 + bw * 20); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-1, 6 + dy * .4); ctx.quadraticCurveTo(-10, 4 + dy, -17, 3 + dy * 2 + a * 18 - bw * 18); ctx.stroke();
+  });
+  ctx.restore();
+}
+function ojo(x, y, r, c, cerrado, feliz, escala) {
+  const g = gato;
+  if (cerrado) {
+    ctx.strokeStyle = c.linea; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    if (feliz) { ctx.moveTo(x - r, y + 1); ctx.quadraticCurveTo(x, y - r * .9, x + r, y + 1); }
+    else { ctx.moveTo(x - r, y); ctx.quadraticCurveTo(x, y + r * .8, x + r, y); }
+    ctx.stroke(); return;
+  }
+  const abierto = 1 - (g.parpadeo > .5 ? (1 - g.parpadeo) * 2 : g.parpadeo * 2) * (g.parpadeo > 0 ? 1 : 0);
+  const ry = r * 1.18 * clamp(g.parpadeo > 0 ? 1 - Math.sin(g.parpadeo * Math.PI) : 1, .08, 1);
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(x, y, r * escala, ry, 0, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = "#fffdf6"; ctx.fill();
+  const px = x + g.mira.x * r * .38, py = y + g.mira.y * r * .3;
+  const iris = ctx.createRadialGradient(px - 1, py - 1, .5, px, py, r * .95);
+  iris.addColorStop(0, mezclaHex(c.ojo, "#ffffff", .35)); iris.addColorStop(1, mezclaHex(c.ojo, "#203018", .3));
+  ctx.fillStyle = iris; ctx.beginPath(); ctx.arc(px, py, r * .88, 0, Math.PI * 2); ctx.fill();
+  const pupila = (cielo.noche > .5 ? 2.6 : 1.4) + (g.vista === "frente" && ahora - puntero.t < 4 ? .5 : 0);
+  ctx.fillStyle = "#151217"; ctx.beginPath(); ctx.ellipse(px, py, pupila * escala, r * .78, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.beginPath(); ctx.arc(px - r * .3, py - r * .35, r * .26, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(px + r * .3, py + r * .3, r * .12, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = c.linea; ctx.lineWidth = 1.2; ctx.globalAlpha = .7;
+  ctx.beginPath(); ctx.ellipse(x, y, r * escala, ry, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); ctx.globalAlpha = 1;
+  void abierto;
+}
+
+// ---------- bucle (solo corre si está activo y la pestaña se ve) ----------
+let antes = 0, anim = 0, activo = false;
+function cuadro(t) {
+  const dt = Math.min(.05, (t - antes) / 1000 || 0); antes = t;
+  actualizar(dt);
+  ctx.clearRect(0, 0, W, H);
+  dibujarNubes();
+  dibujarGato();
+  dibujarPolvo();
+  dibujarChispas();
+  anim = requestAnimationFrame(cuadro);
+}
+const cabe = () => { medirHuecosRapido(); return Math.min(hueco.izq, innerWidth - hueco.der) >= 130; };
+function medirHuecosRapido() { W = innerWidth; medirHuecos(); }
+function arrancar() {
+  cancelAnimationFrame(anim);
+  activo = quiere && cabe() && !matchMedia("(prefers-reduced-motion: reduce)").matches && !document.hidden;
+  lienzo.style.display = activo ? "block" : "none";
+  if (!activo) return;
+  redimensionar();
+  if (!gato.x || !Zonas.permitida(gato.x)) {
+    gato.x = Zonas.meter(hueco.izq * .5, -1); gato.y = H * .7; nubes = [];
+    crearNube(gato.x, gato.y, 1.1, { vida: 8 }); nubes[0].nace = -1;
+    ponerEstado(ESTADO.IDLE, 2); gato.vista = "frente";
+  }
+  antes = performance.now(); anim = requestAnimationFrame(cuadro);
+}
+let quiere = false;
+window.addEventListener("resize", () => { const antesActivo = activo; arrancar(); if (antesActivo !== activo) window.dispatchEvent(new Event("gatonubes")); });
+document.addEventListener("visibilitychange", arrancar);
+// API para el resto de la página
+window.GatoNubes = {
+  activar(v) { quiere = !!v; arrancar(); window.dispatchEvent(new Event("gatonubes")); },
+  get visible() { return activo; },
+  get info() { return { x: gato.x, y: gato.y, estado: gato.estado, fase: gato.salto && gato.salto.fase, izq: hueco.izq, der: hueco.der }; },
+  // un saltito de alegría (cuando ves un episodio, por ejemplo)
+  alegria() {
+    if (!activo || gato.estado !== ESTADO.IDLE || gato.giro) return;
+    gato.meta = { x: gato.x, y: gato.y }; gato.deClickFin = true;
+    gato.salto = null;
+    const G = CFG.gravedad * S, sube = 34 * S, vy0 = -Math.sqrt(2 * G * sube), T = 2 * -vy0 / G;
+    gato.salto = { x0: gato.x, y0: gato.y, x1: gato.x, y1: gato.y, vx: 0, vy0, T, G, largo: false, fase: "impulso", tv: 0 };
+    girarY("lado", gato.dir, () => ponerEstado(ESTADO.JUMPING));
+  }
+};
+})();
+</script>
 <script>
   // Orden en que se muestran los grupos
   const ESTADOS = [
@@ -6935,6 +7800,7 @@ One Piece 1100/1155"></textarea>
   }
   function programarPaseo() {} // (sin paseos: Mikan se queda sentado en su sitio)
   function mochiReacciona(tipo, texto) {
+    if (tipo !== "triste" && window.GatoNubes) GatoNubes.alegria(); // el gato entre nubes da un saltito
     if (!mascotaOn) return;
     const frases = {
       feliz: ["¡Miau! Uno más 💪", "¡Así se hace! 🐾", "¡Miau, miau! 📺", "¿Y el siguiente? 👀", "Purrr… qué bien 😸", "¡Otro episodio para la cuenta!"],
@@ -7046,8 +7912,17 @@ One Piece 1100/1155"></textarea>
   function pintarInterruptores() {
     document.getElementById("swMascota").setAttribute("aria-checked", mascotaOn);
     document.getElementById("swEstacion").setAttribute("aria-checked", estacionOn);
-    mascota.hidden = !mascotaOn;
+    document.getElementById("swGatoNubes").setAttribute("aria-checked", gatoNubesOn);
+    // si el gato entre nubes está paseando (pantallas anchas), Mikan descansa
+    mascota.hidden = !mascotaOn || !!(window.GatoNubes && GatoNubes.visible);
   }
+  let gatoNubesOn = leerOpcion("mis-animes-gato-nubes", true);
+  window.addEventListener("gatonubes", () => { pintarInterruptores(); if (!mascota.hidden) colocarGato(); });
+  document.getElementById("swGatoNubes").addEventListener("click", () => {
+    gatoNubesOn = !gatoNubesOn; try { localStorage.setItem("mis-animes-gato-nubes", gatoNubesOn ? "1" : "0"); } catch (e) {}
+    if (window.GatoNubes) GatoNubes.activar(gatoNubesOn);
+    pintarInterruptores();
+  });
   document.getElementById("swMascota").addEventListener("click", () => {
     mascotaOn = !mascotaOn; try { localStorage.setItem("mis-animes-mascota", mascotaOn ? "1" : "0"); } catch (e) {}
     pintarInterruptores();
@@ -7072,6 +7947,7 @@ One Piece 1100/1155"></textarea>
   }
   document.querySelectorAll("#temasBotones button").forEach(b => b.addEventListener("click", () => ponerTema(b.dataset.tema)));
   ponerTema((() => { try { return localStorage.getItem("mis-animes-tema") || "noche"; } catch (e) { return "noche"; } })());
+  if (window.GatoNubes) GatoNubes.activar(gatoNubesOn);
   pintarInterruptores();
   colocarGato();
   caraNormal();
