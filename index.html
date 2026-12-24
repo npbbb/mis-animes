@@ -3131,8 +3131,7 @@ function ojo(x, y, r, c, cerrado, feliz, escala) {
 }
 
 // ---------- bucle (solo corre si está activo y la pestaña se ve) ----------
-// Para gastar poco: 30 imágenes/s cuando se mueve, 10 cuando está quieto, y se para del todo
-// si la ventana no está activa (por ejemplo, mientras juegas a otra cosa).
+// Va a 60 imágenes por segundo; se para del todo si la ventana no está activa (por ejemplo, mientras juegas).
 let antes = 0, anim = 0, activo = false, pausado = false;
 function seMueve() {
   const g = gato;
@@ -3142,8 +3141,7 @@ function seMueve() {
 function cuadro(t) {
   anim = requestAnimationFrame(cuadro);
   const paso = (t - antes) / 1000;
-  if (paso < (seMueve() ? 1 / 31 : 1 / 10.5)) return;
-  antes = t;
+  antes = t;   // 60 imágenes por segundo siempre
   actualizar(Math.min(.1, paso));
   ctx.clearRect(0, 0, W, H);
   dibujarNubes();
@@ -7968,7 +7966,6 @@ window.GatoNubes = {
   function animarEstacion(ts) {
     animEst = requestAnimationFrame(animarEstacion);
     ts = ts || performance.now();
-    if (ts - estAntes < 1000 / 31) return;              // máximo 30 imágenes por segundo (gasta la mitad)
     const k = Math.min(4, (ts - estAntes) / (1000 / 60) || 1); estAntes = ts;  // k = cuánto avanzar para ir a la misma velocidad
     const ctx = lienzoEst.getContext("2d"), W = innerWidth, H = innerHeight, t = ts / 1000;
     ctx.clearRect(0, 0, W, H);
