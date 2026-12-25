@@ -1,0 +1,30 @@
+# 🔔 Revisor de episodios nuevos: cada 10 minutos mira qué episodios han salido de los animes
+# que cada persona está viendo y les manda un aviso al móvil/ordenador (notificación push).
+# Necesita un secreto del repositorio llamado FIREBASE_CUENTA con la clave de la cuenta de servicio de Firebase.
+name: Avisos de episodios
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: revisor
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: revisor/package-lock.json
+      - run: npm ci --omit=dev --no-audit --no-fund
+        working-directory: revisor
+      - run: node avisos.mjs
+        working-directory: revisor
+        env:
+          FIREBASE_CUENTA: ${{ secrets.FIREBASE_CUENTA }}

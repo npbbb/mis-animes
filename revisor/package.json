@@ -1,0 +1,10 @@
+{
+  "name": "revisor-avisos",
+  "private": true,
+  "type": "module",
+  "description": "Manda avisos (push) cuando sale un episodio nuevo de lo que estás viendo en Anime Log",
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "web-push": "^3.6.7"
+  }
+}

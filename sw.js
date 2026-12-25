@@ -1,6 +1,6 @@
 // Mis animes: guarda la página en el aparato para que se abra sin internet.
 // Cambia VERSION cuando cambien los archivos básicos, para que se renueve la copia.
-const VERSION = "v46";
+const VERSION = "v47";
 const CACHE_PAGINA = "mis-animes-pagina-" + VERSION;
 const CACHE_PORTADAS = "mis-animes-portadas";   // imágenes de los animes (AniList, MyAnimeList, Kitsu)
 const MAX_PORTADAS = 600;
@@ -111,4 +111,27 @@ self.addEventListener("fetch", ev => {
     })());
   }
   // Todo lo demás (AniList, MyAnimeList, Kitsu, Firebase…): directo a internet
+});
+
+// 🔔 Avisos de episodios nuevos (los manda el revisor automático de GitHub cada pocos minutos)
+self.addEventListener("push", ev => {
+  let d = {};
+  try { d = ev.data ? ev.data.json() : {}; } catch (e) { d = { cuerpo: ev.data && ev.data.text() }; }
+  ev.waitUntil(self.registration.showNotification(d.titulo || "📺 ¡Episodio nuevo!", {
+    body: d.cuerpo || "Ya puedes ver el siguiente episodio.",
+    icon: d.imagen || "/icon-192.png",
+    badge: "/favicon-32.png",
+    tag: d.tag || "episodio",
+    data: { url: d.url || "/" }
+  }));
+});
+self.addEventListener("notificationclick", ev => {
+  ev.notification.close();
+  const url = (ev.notification.data && ev.notification.data.url) || "/";
+  ev.waitUntil((async () => {
+    const ventanas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const abierta = ventanas.find(v => new URL(v.url).origin === self.location.origin);
+    if (abierta) { await abierta.focus(); return; }
+    await self.clients.openWindow(url);
+  })());
 });

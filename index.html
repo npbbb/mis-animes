@@ -1346,8 +1346,8 @@
   .atajos .corto { display: none; }
   @media (max-width: 559px) {
     .atajos { gap: 3px; overflow: visible; }
-    .atajos button { flex: 1 1 0; min-width: 0; width: auto; font-size: 10px; letter-spacing: -.1px; white-space: nowrap; }
-    .atajos button span { width: 100%; max-width: 48px; height: auto; aspect-ratio: 1; font-size: 20px; border-radius: 15px; }
+    .atajos button { flex: 1 1 0; min-width: 0; width: auto; font-size: 9.5px; letter-spacing: -.2px; white-space: nowrap; }
+    .atajos button span { width: 100%; max-width: 46px; height: auto; aspect-ratio: 1; font-size: 19px; border-radius: 14px; }
     .atajos .largo { display: none; } .atajos .corto { display: inline; }
   }
   @media (min-width: 560px) { .atajos { justify-content: center; gap: 14px; } }
@@ -1386,6 +1386,26 @@
     color: #fff; background: linear-gradient(135deg, #ff7a3d, #ff3d6e); box-shadow: 0 4px 14px rgba(255, 80, 80, .3); }
   .racha-recuperar:disabled { background: var(--sup2); color: var(--t3); box-shadow: none; cursor: default; }
   .racha-usos { margin-top: 8px; font-size: 12px; color: var(--t3); text-align: center; }
+
+  /* 🎯 Recomendaciones */
+  .recs-sec { display: block; }
+  .recs-intro { margin: 0 2px 10px; font-size: 13px; color: var(--t3); }
+  .recs-lista { display: grid; gap: 10px; }
+  .rec { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 10px; border-radius: 16px; background: var(--sup1); border: 1px solid var(--borde); transition: opacity .2s, transform .2s; }
+  .rec.fuera { opacity: 0; transform: translateX(20px); }
+  .rec.anadido { border-color: var(--verde-t); }
+  .rec-img { width: 62px; height: 88px; border-radius: 10px; overflow: hidden; background: var(--sup0); display: grid; place-items: center; font-weight: 800; color: var(--ac-suave); }
+  .rec-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rec-info b { display: block; font-size: 15px; color: var(--t0); line-height: 1.25; }
+  .rec-generos { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .rec-generos span { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--sup2); color: var(--t2); }
+  .rec-por { margin-top: 6px; font-size: 12px; color: var(--ac-claro); }
+  .rec-acc { display: flex; gap: 8px; flex-wrap: wrap; grid-column: 1 / -1; justify-content: flex-end; }
+  .rec-acc button { width: auto; flex: 0 0 auto; padding: 7px 12px; border-radius: 10px; border: 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; }
+  .rec-mas { background: var(--ac-boton); color: var(--ac-boton-texto); }
+  .rec-mas:disabled { background: var(--sup2); color: var(--verde-t); cursor: default; }
+  .rec-no { background: none; color: var(--t3); }
+  .recs-otra { margin-top: 12px; width: 100%; padding: 10px; border-radius: 12px; border: 1px dashed var(--borde); background: none; color: var(--t2); cursor: pointer; font: inherit; font-weight: 700; }
 
   /* Todas tus notas */
   .notas-ficha { max-width: 580px; }
@@ -1571,6 +1591,7 @@
   <nav class="atajos" id="atajos" aria-label="Atajos">
     <button type="button" data-atajo="duelo"><span>⚔️</span>Duelo</button>
     <button type="button" data-atajo="notas"><span>⭐</span>Notas</button>
+    <button type="button" data-atajo="recomendaciones"><span>🎯</span><i class="largo">Para ti</i><i class="corto">Para ti</i></button>
     <button type="button" data-atajo="calendario"><span>📅</span><i class="largo">Calendario</i><i class="corto">Calend.</i></button>
     <button type="button" data-atajo="noticias"><span>📰</span>Noticias</button>
     <button type="button" data-atajo="estadisticas"><span>📊</span><i class="largo">Estadísticas</i><i class="corto">Stats</i></button>
@@ -1773,6 +1794,9 @@
         <span class="lg-txt">Duelo de animes<small id="dueloResumen">Elige tu favorito de dos en dos</small></span>
         <span class="anio-ver">Jugar ›</span>
       </button>
+      <button type="button" class="interruptor" id="swAvisos" role="switch" aria-checked="false">
+        <span class="sw-txt"><b>🔔 Avisos de episodios nuevos</b><small id="swAvisosSub">Te avisa en este aparato cuando sale un episodio de lo que estás viendo</small></span><span class="sw-bola"></span>
+      </button>
       <button type="button" class="interruptor" id="swGatoNubes" role="switch" aria-checked="true">
         <span class="sw-txt"><b>☁️ Gato entre nubes</b><small>Salta por los lados de la pantalla (en el ordenador)</small></span><span class="sw-bola"></span>
       </button>
@@ -1860,6 +1884,11 @@
   </div>
 </div>
 <div id="guardaSecciones" hidden>
+  <section class="copia recs-sec" id="recsSec">
+    <p class="recs-intro" id="recsIntro">Animes que no tienes en tu lista, elegidos a partir de los que mejor puntuaste.</p>
+    <div class="recs-lista" id="recsLista"></div>
+    <button type="button" class="recs-otra" id="recsOtra">🔄 Buscar otras recomendaciones</button>
+  </section>
   <section class="copia noticias-sec" id="noticiasSec">
     
   </section>
@@ -5910,9 +5939,10 @@ window.GatoNubes = {
 
   // ---------- Atajos de arriba y ventana para cada apartado ----------
   const SECCIONES = {
+    recomendaciones: { titulo: "🎯 Para ti", piezas: () => [document.getElementById("recsSec")] },
     estadisticas: { titulo: "📊 Estadísticas", piezas: () => [document.getElementById("estadisticas")] },
     noticias: { titulo: "📰 Noticias", piezas: () => [document.getElementById("noticiasSec")] },
-    ajustes: { titulo: "⚙️ Ajustes", piezas: () => [document.querySelector(".extras-sec"), document.querySelector(".importar-sec"), document.querySelector("section.copia:not(.importar-sec):not(.extras-sec):not(.noticias-sec)")] },
+    ajustes: { titulo: "⚙️ Ajustes", piezas: () => [document.querySelector(".extras-sec"), document.querySelector(".importar-sec"), document.querySelector("section.copia:not(.importar-sec):not(.extras-sec):not(.noticias-sec):not(.recs-sec)")] },
     calendario: { titulo: "📅 Calendario", piezas: () => [document.getElementById("panelCalendario")] }
   };
   // Al empezar, lo de abajo se guarda (sale en su ventana al pulsar el atajo)
@@ -5931,6 +5961,7 @@ window.GatoNubes = {
     seccionAbierta = tipo;
     document.getElementById("fondoSeccion").classList.add("visible");
     if (tipo === "noticias") cargarNoticias(false);
+    if (tipo === "recomendaciones") abrirRecomendaciones(false);
     if (tipo === "estadisticas") try { dibujar(); } catch (e) {}
   }
   function cerrarSeccion() {
@@ -5984,6 +6015,153 @@ window.GatoNubes = {
       fila.appendChild(c);
     });
   }
+
+  // ---------- 🔔 Avisos de episodios nuevos (notificaciones push) ----------
+  // Este aparato se apunta en Firestore (avisos/{tu usuario}); un revisor automático en GitHub mira cada
+  // pocos minutos qué episodios han salido de lo que estás viendo y manda el aviso aunque la página esté cerrada.
+  const CLAVE_AVISOS = "mis-animes-avisos";
+  const avisosOn = () => { try { return localStorage.getItem(CLAVE_AVISOS) === "1"; } catch (e) { return false; } };
+  const b64aBytes = b64 => { const p = "=".repeat((4 - b64.length % 4) % 4), s2 = atob((b64 + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s2, c => c.charCodeAt(0)); };
+  function pintarAvisos(texto) {
+    const sw = document.getElementById("swAvisos"); if (!sw) return;
+    sw.setAttribute("aria-checked", avisosOn() ? "true" : "false");
+    if (texto) document.getElementById("swAvisosSub").textContent = texto;
+  }
+  async function activarAvisos() {
+    const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent), instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+      if (esIOS && !instalada) throw new Error("En el iPhone, primero añade la página a la pantalla de inicio (Compartir → «Añadir a pantalla de inicio») y actívalo desde ahí.");
+      throw new Error("Este navegador no permite avisos.");
+    }
+    if (!usuario || !fb) throw new Error("Inicia sesión con Google para activar los avisos.");
+    const permiso = await Notification.requestPermission();
+    if (permiso !== "granted") throw new Error("No diste permiso para los avisos. Puedes darlo en los ajustes del navegador.");
+    const conf = await fb.getDoc(fb.doc(fb.db, "config", "publico"));
+    const clave = conf.exists() && conf.data().vapid;
+    if (!clave) throw new Error("Los avisos todavía se están preparando. Prueba otra vez en unos minutos.");
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aBytes(clave) });
+    await fb.setDoc(fb.doc(fb.db, "avisos", usuario.uid), { aparatos: { [miAparato]: { sub: JSON.parse(JSON.stringify(sub)), t: Date.now(), nombre: navigator.userAgent.slice(0, 120) } } }, { merge: true });
+    try { localStorage.setItem(CLAVE_AVISOS, "1"); } catch (e) {}
+  }
+  async function desactivarAvisos() {
+    try { localStorage.setItem(CLAVE_AVISOS, "0"); } catch (e) {}
+    try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) {}
+    try { if (usuario && fb) await fb.setDoc(fb.doc(fb.db, "avisos", usuario.uid), { aparatos: { [miAparato]: fb.deleteField() } }, { merge: true }); } catch (e) {}
+  }
+  document.getElementById("swAvisos").addEventListener("click", async () => {
+    const sw = document.getElementById("swAvisos");
+    if (sw.dataset.ocupado) return; sw.dataset.ocupado = "1";
+    try {
+      if (avisosOn()) { await desactivarAvisos(); pintarAvisos("Avisos apagados en este aparato"); avisar("🔕 Avisos de episodios apagados.", "info"); }
+      else { pintarAvisos("Activando…"); await activarAvisos(); pintarAvisos("Activados: te avisaré cuando salga un episodio de lo que estás viendo"); avisar("🔔 ¡Listo! Te avisaré cuando salga un episodio nuevo.", "ok"); }
+    } catch (e) {
+      try { localStorage.setItem(CLAVE_AVISOS, "0"); } catch (e2) {}
+      pintarAvisos(e && e.message ? e.message : "No se pudieron activar los avisos.");
+      avisar("🔔 " + (e && e.message ? e.message : "No se pudieron activar los avisos."), "info");
+    }
+    delete sw.dataset.ocupado;
+  });
+  pintarAvisos(avisosOn() ? "Activados: te avisaré cuando salga un episodio de lo que estás viendo" : null);
+
+  // ---------- 🎯 Recomendaciones según tus notas ----------
+  const CLAVE_RECS = "mis-animes-recs", CLAVE_RECS_NO = "mis-animes-recs-no";
+  const GENEROS_ES = { Action: "Acción", Adventure: "Aventura", Comedy: "Comedia", Drama: "Drama", Ecchi: "Ecchi", Fantasy: "Fantasía", Horror: "Terror",
+    "Mahou Shoujo": "Chicas mágicas", Mecha: "Mecha", Music: "Música", Mystery: "Misterio", Psychological: "Psicológico", Romance: "Romance",
+    "Sci-Fi": "Ciencia ficción", "Slice of Life": "Vida cotidiana", Sports: "Deportes", Supernatural: "Sobrenatural", Thriller: "Suspense" };
+  const leerJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const guardarJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  // Los animes que sirven de base: los de mejor nota y los favoritos
+  function baseRecomendaciones() {
+    const con = animes.filter(a => a.anilistId && (parseFloat(a.nota) >= 7 || a.favorito));
+    const lista = (con.length >= 3 ? con : animes.filter(a => a.anilistId && (a.estado === "visto" || a.estado === "viendo" || parseFloat(a.nota) >= 1)));
+    return lista.map(a => ({ a, peso: Math.max(1, (parseFloat(a.nota) || 6.5) - 5) + (a.favorito ? 3 : 0) }))
+      .sort((x, y) => y.peso - x.peso).slice(0, 12);
+  }
+  function yaEnLista(m) {
+    const tit = [m.title && m.title.romaji, m.title && m.title.english].filter(Boolean).map(normTitulo);
+    return animes.some(a => (a.anilistId && a.anilistId === m.id) || (a.malId && m.idMal && a.malId === m.idMal) || tit.includes(normTitulo(a.nombre)));
+  }
+  async function calcularRecomendaciones() {
+    const base = baseRecomendaciones();
+    if (!base.length) return { items: [], base: 0 };
+    const puntos = new Map();
+    for (let i = 0; i < base.length; i += 6) {
+      const lote = base.slice(i, i + 6), v = {};
+      lote.forEach((b, j) => { v["i" + j] = b.a.anilistId; });
+      const d = await consultaAniList(`query (${lote.map((_, j) => "$i" + j + ": Int").join(", ")}) { ` + lote.map((_, j) => `a${j}: Media(id: $i${j}, type: ANIME) { id recommendations(sort: RATING_DESC, perPage: 10) { nodes { rating mediaRecommendation { id idMal type format episodes status averageScore popularity genres startDate { year } title { romaji english } coverImage { large } } } } }`).join(" ") + " }", v, true);
+      lote.forEach((b, j) => {
+        const m = d && d["a" + j];
+        ((m && m.recommendations && m.recommendations.nodes) || []).forEach(n => {
+          const r = n.mediaRecommendation;
+          if (!r || r.type !== "ANIME" || n.rating <= 0 || r.format === "MUSIC") return;
+          const x = puntos.get(r.id) || { m: r, puntos: 0, por: [] };
+          x.puntos += Math.log2(1 + n.rating) * b.peso;
+          if (!x.por.includes(b.a.nombre)) x.por.push(b.a.nombre);
+          puntos.set(r.id, x);
+        });
+      });
+    }
+    const items = [...puntos.values()]
+      .filter(x => !yaEnLista(x.m))
+      .map(x => ({ ...x, puntos: x.puntos * (1 + x.por.length * .35) * (.6 + (x.m.averageScore || 60) / 100) }))
+      .sort((a, b) => b.puntos - a.puntos).slice(0, 40)
+      .map(x => ({ id: x.m.id, idMal: x.m.idMal, titulo: (x.m.title.english || x.m.title.romaji), formato: x.m.format, episodios: x.m.episodes, estado: x.m.status,
+        nota: x.m.averageScore, generos: (x.m.genres || []).slice(0, 3), anio: x.m.startDate && x.m.startDate.year, imagen: x.m.coverImage && x.m.coverImage.large, por: x.por.slice(0, 2) }));
+    return { items, base: base.length, t: Date.now(), firma: base.map(b => b.a.anilistId + ":" + b.peso).join(",") };
+  }
+  async function abrirRecomendaciones(forzar) {
+    const cont = document.getElementById("recsLista");
+    const firma = baseRecomendaciones().map(b => b.a.anilistId + ":" + b.peso).join(",");
+    let cache = leerJSON(CLAVE_RECS, null);
+    if (forzar || !cache || cache.firma !== firma || Date.now() - cache.t > 12 * 3600000) {
+      cont.innerHTML = '<p class="cadena-msg">🔎 Buscando animes para ti…</p>';
+      try { cache = await calcularRecomendaciones(); guardarJSON(CLAVE_RECS, cache); }
+      catch (e) { if (!cache) { cont.innerHTML = '<p class="cadena-msg">No se pudo buscar ahora. Prueba otra vez en un rato.</p>'; return; } }
+    }
+    pintarRecomendaciones(cache);
+  }
+  function pintarRecomendaciones(cache) {
+    const cont = document.getElementById("recsLista"); cont.innerHTML = "";
+    const no = leerJSON(CLAVE_RECS_NO, []);
+    const lista = (cache.items || []).filter(x => !no.includes(x.id) && !yaEnLista({ id: x.id, idMal: x.idMal, title: { romaji: x.titulo } })).slice(0, 18);
+    if (!cache.base) { cont.innerHTML = '<p class="cadena-msg">Ponle nota a algunos animes que hayas visto (⭐ Notas) y te recomendaré otros parecidos.</p>'; return; }
+    if (!lista.length) { cont.innerHTML = '<p class="cadena-msg">Ya tienes en tu lista todo lo que te recomendaría. 😮 Pulsa «Buscar otras» más adelante.</p>'; return; }
+    lista.forEach(x => {
+      const f = document.createElement("div"); f.className = "rec";
+      const img = document.createElement("div"); img.className = "rec-img";
+      if (x.imagen) { const im = document.createElement("img"); im.src = x.imagen; im.alt = ""; im.loading = "lazy"; img.appendChild(im); } else img.textContent = (x.titulo || "?")[0];
+      const info = document.createElement("div"); info.className = "rec-info";
+      const t = document.createElement("b"); t.textContent = x.titulo;
+      const det = document.createElement("div"); det.className = "cadena-det";
+      const tipo = document.createElement("span"); tipo.className = "cadena-tipo t-" + (x.formato || "otro").toLowerCase(); tipo.textContent = FORMATO_NOMBRE[x.formato] || x.formato || "Anime";
+      det.append(tipo, [x.anio, x.episodios ? x.episodios + " ep." : "", x.nota ? "⭐ " + (x.nota / 10).toFixed(1).replace(".", ",") : "", x.estado === "NOT_YET_RELEASED" ? "Próximamente" : x.estado === "RELEASING" ? "En emisión" : ""].filter(Boolean).join(" · "));
+      const gen = document.createElement("div"); gen.className = "rec-generos";
+      x.generos.forEach(g => { const s2 = document.createElement("span"); s2.textContent = GENEROS_ES[g] || g; gen.appendChild(s2); });
+      const por = document.createElement("div"); por.className = "rec-por";
+      por.textContent = "Porque te gustó " + x.por.join(" y ");
+      info.append(t, det, gen, por);
+      const acc = document.createElement("div"); acc.className = "rec-acc";
+      const mas = document.createElement("button"); mas.type = "button"; mas.className = "rec-mas"; mas.textContent = "+ Pendiente";
+      mas.addEventListener("click", () => {
+        animes.push(limpiarAnime({ nombre: x.titulo, estado: "pendiente", imagen: x.imagen, total: x.episodios || "", anilistId: x.id, malId: x.idMal,
+          enEmision: x.estado === "RELEASING", sinEstrenar: x.estado === "NOT_YET_RELEASED", prioridad: "media", agregado: Date.now() }));
+        guardar(); dibujarSinSaltar();
+        f.classList.add("anadido"); mas.textContent = "✓ Añadido"; mas.disabled = true; quitar.hidden = true;
+        avisar(`«${x.titulo}» añadido a Pendiente.`, "ok");
+      });
+      const quitar = document.createElement("button"); quitar.type = "button"; quitar.className = "rec-no"; quitar.textContent = "No me interesa";
+      quitar.addEventListener("click", () => {
+        const l = leerJSON(CLAVE_RECS_NO, []); l.push(x.id); guardarJSON(CLAVE_RECS_NO, l.slice(-300));
+        f.classList.add("fuera"); setTimeout(() => pintarRecomendaciones(cache), 220);
+      });
+      acc.append(mas, quitar);
+      f.append(img, info, acc);
+      cont.appendChild(f);
+    });
+  }
+  document.getElementById("recsOtra").addEventListener("click", () => abrirRecomendaciones(true));
 
   // ---------- 📺 Más temporadas: todas las que vienen después, en orden ----------
   const FORMATO_NOMBRE = { TV: "Serie", TV_SHORT: "Serie corta", ONA: "Serie web", MOVIE: "Película", OVA: "OVA", SPECIAL: "Especial" };
