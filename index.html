@@ -1346,8 +1346,9 @@
   .atajos .corto { display: none; }
   @media (max-width: 559px) {
     .atajos { gap: 3px; overflow: visible; }
-    .atajos button { flex: 1 1 0; min-width: 0; width: auto; font-size: 9.5px; letter-spacing: -.2px; white-space: nowrap; }
-    .atajos button span { width: 100%; max-width: 46px; height: auto; aspect-ratio: 1; font-size: 19px; border-radius: 14px; }
+    .atajos { gap: 2px; }
+    .atajos button { flex: 1 1 0; min-width: 0; width: auto; font-size: 9px; letter-spacing: -.3px; white-space: nowrap; }
+    .atajos button span { width: 100%; max-width: 44px; height: auto; aspect-ratio: 1; font-size: 18px; border-radius: 13px; }
     .atajos .largo { display: none; } .atajos .corto { display: inline; }
   }
   @media (min-width: 560px) { .atajos { justify-content: center; gap: 14px; } }
@@ -1386,6 +1387,26 @@
     color: #fff; background: linear-gradient(135deg, #ff7a3d, #ff3d6e); box-shadow: 0 4px 14px rgba(255, 80, 80, .3); }
   .racha-recuperar:disabled { background: var(--sup2); color: var(--t3); box-shadow: none; cursor: default; }
   .racha-usos { margin-top: 8px; font-size: 12px; color: var(--t3); text-align: center; }
+
+  /* 🏷️ Filtro de géneros */
+  .generos-filtro { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 14px 10px; }
+  .gen-chip { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--borde); background: var(--sup1); color: var(--t2); cursor: pointer;
+    font: inherit; font-size: 12.5px; font-weight: 700; transition: background .15s, color .15s; }
+  .gen-chip:hover { color: var(--t0); }
+  .gen-chip.activo { background: var(--ac-boton); color: var(--ac-boton-texto); border-color: transparent; }
+  .gen-chip.mas { border-style: dashed; }
+  .ficha-generos { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .ficha-generos span { padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--sup2); color: var(--t2); }
+  /* 🆕 Estrenos */
+  .estrenos-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .estrenos-tab { padding: 9px 10px; border-radius: 14px; border: 1px solid var(--borde); background: var(--sup1); color: var(--t2); cursor: pointer; font: inherit; text-align: center; }
+  .estrenos-tab b { display: block; font-size: 14px; }
+  .estrenos-tab small { font-size: 12px; color: var(--t3); }
+  .estrenos-tab.activo { background: var(--ac-boton); color: var(--ac-boton-texto); border-color: transparent; }
+  .estrenos-tab.activo small { color: inherit; opacity: .8; }
+  .estrenos-gen { padding: 0 0 10px; }
+  .estreno-ya { font-size: 13px; font-weight: 700; color: var(--verde-t); padding: 7px 4px; }
+  .estrenos-fuente { margin: 10px 2px 0; text-align: center; }
 
   /* 🎯 Recomendaciones */
   .recs-sec { display: block; }
@@ -1593,6 +1614,7 @@
     <button type="button" data-atajo="notas"><span>⭐</span>Notas</button>
     <button type="button" data-atajo="recomendaciones"><span>🎯</span><i class="largo">Para ti</i><i class="corto">Para ti</i></button>
     <button type="button" data-atajo="calendario"><span>📅</span><i class="largo">Calendario</i><i class="corto">Calend.</i></button>
+    <button type="button" data-atajo="estrenos"><span>🎬</span>Estrenos</button>
     <button type="button" data-atajo="noticias"><span>📰</span>Noticias</button>
     <button type="button" data-atajo="estadisticas"><span>📊</span><i class="largo">Estadísticas</i><i class="corto">Stats</i></button>
     <button type="button" data-atajo="anio"><span>🎁</span>Tu año</button>
@@ -1884,6 +1906,12 @@
   </div>
 </div>
 <div id="guardaSecciones" hidden>
+  <section class="copia recs-sec" id="estrenosSec">
+    <div class="estrenos-tabs" id="estrenosTabs" role="tablist"></div>
+    <div class="generos-filtro estrenos-gen" id="estrenosGen"></div>
+    <div class="recs-lista" id="estrenosLista"></div>
+    <p class="recs-intro estrenos-fuente">Datos de AniList · ordenados por popularidad</p>
+  </section>
   <section class="copia recs-sec" id="recsSec">
     <p class="recs-intro" id="recsIntro">Animes que no tienes en tu lista, elegidos a partir de los que mejor puntuaste.</p>
     <div class="recs-lista" id="recsLista"></div>
@@ -2188,6 +2216,7 @@ One Piece 1100/1155"></textarea>
           <button type="button" class="corazon grande" id="fichaFavorito" title="Marcar como favorito" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></button>
         </div>
         <div class="chips ficha-chips" id="fichaChips"></div>
+        <div class="ficha-generos" id="fichaGeneros" hidden></div>
       </div>
     </div>
 
@@ -3364,6 +3393,7 @@ window.GatoNubes = {
         imagen: /^https:\/\//.test(x.imagen || "") ? String(x.imagen).slice(0, 400) : "" })).filter(x => x.anilistId && x.titulo);
       limpio.cadena = { t: Number(a.cadena.t) || Date.now(), items: it };
     }
+    if (Array.isArray(a.generos) && a.generos.length) limpio.generos = a.generos.filter(x => typeof x === "string").slice(0, 12).map(x => x.slice(0, 30));
     if (a.sinEstrenar === true) { limpio.sinEstrenar = true; const e = String(a.estreno || ""); if (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(e)) limpio.estreno = e; }
     const elo = Number(a.elo), duelos = Number(a.duelos);
     if (Number.isFinite(elo) && elo >= 100 && elo <= 4000) limpio.elo = Math.round(elo);
@@ -3384,6 +3414,13 @@ window.GatoNubes = {
     try { subirNube(); } catch (e) {} // si has iniciado sesión, se sube a la nube
   }
 
+  function generoES(g) {
+    return ({ Action: "Acción", Adventure: "Aventura", Comedy: "Comedia", Drama: "Drama", Ecchi: "Ecchi", Fantasy: "Fantasía", Horror: "Terror",
+      "Mahou Shoujo": "Chicas mágicas", Mecha: "Mecha", Music: "Música", Mystery: "Misterio", Psychological: "Psicológico", Romance: "Romance",
+      "Sci-Fi": "Ciencia ficción", "Slice of Life": "Vida cotidiana", Sports: "Deportes", Supernatural: "Sobrenatural", Thriller: "Suspense", Hentai: "Hentai" })[g] || g;
+  }
+  // 🏷️ Filtro por géneros del apartado abierto
+  let generosElegidos = new Set(), generosDe = null, generosTodos = false;
   function dibujar() {
     const lista = document.getElementById("lista");
     lista.innerHTML = "";
@@ -3424,6 +3461,15 @@ window.GatoNubes = {
       delGrupo = delGrupo.sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base", numeric: true }));
     }
 
+    // 🏷️ Géneros: los de este apartado, de más a menos frecuente; se filtra por los elegidos (todos a la vez)
+    if (generosDe !== (buscando ? "busqueda" : estado.id)) { generosElegidos.clear(); generosTodos = false; generosDe = buscando ? "busqueda" : estado.id; }
+    const conteoGen = {};
+    delGrupo.forEach(a => (a.generos || []).forEach(g => { if (g !== "?") conteoGen[g] = (conteoGen[g] || 0) + 1; }));
+    const generosGrupo = Object.keys(conteoGen).sort((x, y) => conteoGen[y] - conteoGen[x] || generoES(x).localeCompare(generoES(y), "es"));
+    [...generosElegidos].forEach(g => { if (!conteoGen[g]) generosElegidos.delete(g); });
+    const totalGrupo = delGrupo.length;
+    if (generosElegidos.size) delGrupo = delGrupo.filter(a => [...generosElegidos].every(g => (a.generos || []).includes(g)));
+
     if (irAAnime) { panelAbierto = true; irAAnime = null; } // al añadir, se abre para verlo
     const abierto = panelAbierto || buscando || modoSeleccion;
 
@@ -3432,17 +3478,35 @@ window.GatoNubes = {
     const cabeza = document.createElement("button");
     cabeza.type = "button";
     cabeza.className = "panel-cabeza";
-    cabeza.innerHTML = `<span><h2></h2><p class="detalle">${estado.detalle} · ${delGrupo.length} anime${delGrupo.length === 1 ? "" : "s"}</p></span>
+    cabeza.innerHTML = `<span><h2></h2><p class="detalle">${estado.detalle} · ${generosElegidos.size ? delGrupo.length + " de " + totalGrupo : delGrupo.length} anime${(generosElegidos.size ? totalGrupo : delGrupo.length) === 1 ? "" : "s"}</p></span>
       <span class="abrir-txt" title="${abierto ? "Cerrar" : "Abrir"}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>`;
     cabeza.querySelector("h2").textContent = estado.titulo; // así un nombre raro no rompe nada
     if (buscando) cabeza.querySelector(".abrir-txt").remove();
     else cabeza.addEventListener("click", () => { panelAbierto = !panelAbierto; dibujar(); });
     panel.appendChild(cabeza);
 
+    if (abierto && generosGrupo.length >= 2) {
+      const fila = document.createElement("div");
+      fila.className = "generos-filtro";
+      const chip = (texto, activo, alPulsar, extra = "") => {
+        const b = document.createElement("button"); b.type = "button";
+        b.className = "gen-chip" + (activo ? " activo" : "") + extra; b.textContent = texto;
+        b.setAttribute("aria-pressed", activo ? "true" : "false");
+        b.addEventListener("click", ev => { ev.stopPropagation(); alPulsar(); dibujarSinSaltar(); });
+        fila.appendChild(b); return b;
+      };
+      chip("Todos", !generosElegidos.size, () => generosElegidos.clear());
+      const visibles = generosTodos ? generosGrupo : generosGrupo.slice(0, 8);
+      generosElegidos.forEach(g => { if (!visibles.includes(g)) visibles.push(g); });
+      visibles.forEach(g => chip(`${generoES(g)} ${conteoGen[g]}`, generosElegidos.has(g), () => { generosElegidos.has(g) ? generosElegidos.delete(g) : generosElegidos.add(g); }));
+      if (generosGrupo.length > 8) chip(generosTodos ? "Menos ▴" : `+${generosGrupo.length - 8} ▾`, false, () => { generosTodos = !generosTodos; }, " mas");
+      panel.appendChild(fila);
+    }
+
     const ul = document.createElement("ul");
     ul.className = "lista-animes";
     if (delGrupo.length === 0) {
-      ul.innerHTML = buscando ? '<li class="vacio">No tienes ningún anime con ese nombre</li>' : '<li class="vacio">Nada por aquí todavía</li>';
+      ul.innerHTML = generosElegidos.size ? '<li class="vacio">Ningún anime de aquí tiene todos esos géneros</li>' : buscando ? '<li class="vacio">No tienes ningún anime con ese nombre</li>' : '<li class="vacio">Nada por aquí todavía</li>';
     }
 
     delGrupo.forEach(anime => {
@@ -3937,7 +4001,9 @@ window.GatoNubes = {
     fichaImagen = datos.imagen || "";
     fichaExtra = anime ? {} : { malId: datos.malId || null, anilistId: datos.anilistId || null, kitsuId: datos.kitsuId || null,
                                 enEmision: !!datos.enEmision, emitidos: datos.emitidos || "", proximoEp: datos.proximoEp || null,
-                                ...(datos.sinEstrenar ? { sinEstrenar: true, estreno: datos.estreno || "" } : {}) };
+                                ...(datos.sinEstrenar ? { sinEstrenar: true, estreno: datos.estreno || "" } : {}),
+                                ...(Array.isArray(datos.generos) && datos.generos.length ? { generos: datos.generos } : {}) };
+    { const fg = f("fichaGeneros"); fg.innerHTML = ""; (datos.generos || []).filter(g => g !== "?").forEach(g => { const s2 = document.createElement("span"); s2.textContent = generoES(g); fg.appendChild(s2); }); fg.hidden = !fg.children.length; }
     fichaDatos = datos;
     fichaProx = datos.proximoEp || null;
     pintarInfoFicha();
@@ -5736,7 +5802,7 @@ window.GatoNubes = {
   // Al abrir la página, pregunta a AniList cuántos episodios tiene cada anime
   // y cuántos han salido ya (si está en emisión). Así ves los episodios nuevos.
   const espera = ms => new Promise(r => setTimeout(r, ms));
-  const CAMPOS_AL = `id idMal episodes status startDate { year month day } nextAiringEpisode { episode airingAt } coverImage { large }
+  const CAMPOS_AL = `id idMal episodes status genres startDate { year month day } nextAiringEpisode { episode airingAt } coverImage { large }
     relations { edges { relationType node { id idMal type format status episodes title { romaji english }
       coverImage { large } startDate { year month day } nextAiringEpisode { episode airingAt } } } }`;
 
@@ -5940,6 +6006,7 @@ window.GatoNubes = {
   // ---------- Atajos de arriba y ventana para cada apartado ----------
   const SECCIONES = {
     recomendaciones: { titulo: "🎯 Para ti", piezas: () => [document.getElementById("recsSec")] },
+    estrenos: { titulo: "🎬 Estrenos", piezas: () => [document.getElementById("estrenosSec")] },
     estadisticas: { titulo: "📊 Estadísticas", piezas: () => [document.getElementById("estadisticas")] },
     noticias: { titulo: "📰 Noticias", piezas: () => [document.getElementById("noticiasSec")] },
     ajustes: { titulo: "⚙️ Ajustes", piezas: () => [document.querySelector(".extras-sec"), document.querySelector(".importar-sec"), document.querySelector("section.copia:not(.importar-sec):not(.extras-sec):not(.noticias-sec):not(.recs-sec)")] },
@@ -5962,6 +6029,7 @@ window.GatoNubes = {
     document.getElementById("fondoSeccion").classList.add("visible");
     if (tipo === "noticias") cargarNoticias(false);
     if (tipo === "recomendaciones") abrirRecomendaciones(false);
+    if (tipo === "estrenos") abrirEstrenos();
     if (tipo === "estadisticas") try { dibujar(); } catch (e) {}
   }
   function cerrarSeccion() {
@@ -6065,6 +6133,91 @@ window.GatoNubes = {
   });
   pintarAvisos(avisosOn() ? "Activados: te avisaré cuando salga un episodio de lo que estás viendo" : null);
 
+  // ---------- 🆕 Estrenos: lo que sale esta temporada y la próxima ----------
+  const TEMPORADAS = ["WINTER", "SPRING", "SUMMER", "FALL"];
+  const NOMBRE_TEMPORADA = { WINTER: "Invierno", SPRING: "Primavera", SUMMER: "Verano", FALL: "Otoño" };
+  const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  function temporadaActual() { const d = new Date(), m = d.getMonth(); return { s: TEMPORADAS[Math.floor(m / 3)], y: d.getFullYear() }; }
+  function temporadaSiguiente(t) { const i = TEMPORADAS.indexOf(t.s); return i === 3 ? { s: "WINTER", y: t.y + 1 } : { s: TEMPORADAS[i + 1], y: t.y }; }
+  let estrenosCual = "proxima", estrenosGenero = null;
+  async function abrirEstrenos() {
+    const act = temporadaActual(), prox = temporadaSiguiente(act);
+    const tabs = document.getElementById("estrenosTabs"); tabs.innerHTML = "";
+    [["actual", "Esta temporada", act], ["proxima", "La próxima", prox]].forEach(([k, txt, t]) => {
+      const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab");
+      b.className = "estrenos-tab" + (estrenosCual === k ? " activo" : ""); b.setAttribute("aria-selected", estrenosCual === k ? "true" : "false");
+      b.innerHTML = `<b></b><small></small>`; b.querySelector("b").textContent = txt; b.querySelector("small").textContent = `${NOMBRE_TEMPORADA[t.s]} ${t.y}`;
+      b.addEventListener("click", () => { estrenosCual = k; estrenosGenero = null; abrirEstrenos(); });
+      tabs.appendChild(b);
+    });
+    const t = estrenosCual === "actual" ? act : prox, clave = `mis-animes-estrenos-${t.s}${t.y}`;
+    const cont = document.getElementById("estrenosLista");
+    let cache = leerJSON(clave, null);
+    if (!cache || Date.now() - cache.t > 12 * 3600000) {
+      cont.innerHTML = '<p class="cadena-msg">🔎 Buscando estrenos…</p>'; document.getElementById("estrenosGen").innerHTML = "";
+      try {
+        const d = await consultaAniList(`query ($s: MediaSeason, $y: Int) { Page(page: 1, perPage: 50) { media(season: $s, seasonYear: $y, type: ANIME, isAdult: false, sort: POPULARITY_DESC) { id idMal format episodes status averageScore genres startDate { year month day } title { romaji english } coverImage { large } } } }`, { s: t.s, y: t.y }, true);
+        const items = ((d && d.Page && d.Page.media) || []).filter(m => m.format !== "MUSIC").map(m => ({
+          id: m.id, idMal: m.idMal, titulo: m.title.english || m.title.romaji, formato: m.format, episodios: m.episodes, estado: m.status,
+          nota: m.averageScore, generos: (m.genres || []).slice(0, 6), imagen: m.coverImage && m.coverImage.large, inicio: m.startDate || {} }));
+        cache = { t: Date.now(), items }; guardarJSON(clave, cache);
+      } catch (e) { if (!cache) { cont.innerHTML = '<p class="cadena-msg">No se pudo buscar ahora. Prueba otra vez en un rato.</p>'; return; } }
+    }
+    pintarEstrenos(cache.items || []);
+  }
+  function textoInicio(x) {
+    const i = x.inicio || {};
+    if (!i.month) return i.year ? String(i.year) : "Fecha por confirmar";
+    const futuro = x.estado === "NOT_YET_RELEASED";
+    if (i.day) return `${futuro ? "Sale el" : "Empezó el"} ${i.day} ${MESES_CORTOS[i.month - 1]}`;
+    return `${futuro ? "Sale en" : "Empezó en"} ${MESES_LARGOS[i.month - 1]}`;
+  }
+  function pintarEstrenos(items) {
+    // filtro por un género
+    const gen = document.getElementById("estrenosGen"); gen.innerHTML = "";
+    const conteo = {}; items.forEach(x => x.generos.forEach(g => { conteo[g] = (conteo[g] || 0) + 1; }));
+    const lista = Object.keys(conteo).sort((a, b) => conteo[b] - conteo[a]).slice(0, 10);
+    const chip = (txt, activo, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "gen-chip" + (activo ? " activo" : ""); b.textContent = txt; b.addEventListener("click", () => { fn(); pintarEstrenos(items); }); gen.appendChild(b); };
+    chip("Todos", !estrenosGenero, () => { estrenosGenero = null; });
+    lista.forEach(g => chip(generoES(g), estrenosGenero === g, () => { estrenosGenero = estrenosGenero === g ? null : g; }));
+    const cont = document.getElementById("estrenosLista"); cont.innerHTML = "";
+    const vis = items.filter(x => !estrenosGenero || x.generos.includes(estrenosGenero));
+    if (!vis.length) { cont.innerHTML = '<p class="cadena-msg">Todavía no hay estrenos anunciados para esta temporada.</p>'; return; }
+    const ESTADO_TXT = { visto: "Visto", viendo: "Viendo", pendiente: "En Pendiente", pausado: "En Pausado", dejado: "Lo dejé" };
+    vis.forEach(x => {
+      const f = document.createElement("div"); f.className = "rec";
+      const img = document.createElement("div"); img.className = "rec-img";
+      if (x.imagen) { const im = document.createElement("img"); im.src = x.imagen; im.alt = ""; im.loading = "lazy"; img.appendChild(im); } else img.textContent = (x.titulo || "?")[0];
+      const info = document.createElement("div"); info.className = "rec-info";
+      const t = document.createElement("b"); t.textContent = x.titulo;
+      const det = document.createElement("div"); det.className = "cadena-det";
+      const tipo = document.createElement("span"); tipo.className = "cadena-tipo t-" + (x.formato || "otro").toLowerCase(); tipo.textContent = FORMATO_NOMBRE[x.formato] || x.formato || "Anime";
+      det.append(tipo, [textoInicio(x), x.episodios ? x.episodios + " ep." : "", x.nota ? "⭐ " + (x.nota / 10).toFixed(1).replace(".", ",") : ""].filter(Boolean).join(" · "));
+      const g2 = document.createElement("div"); g2.className = "rec-generos";
+      x.generos.slice(0, 3).forEach(g => { const s2 = document.createElement("span"); s2.textContent = generoES(g); g2.appendChild(s2); });
+      info.append(t, det, g2);
+      const acc = document.createElement("div"); acc.className = "rec-acc";
+      const ya = animes.find(a => (a.anilistId && a.anilistId === x.id) || (a.malId && x.idMal && a.malId === x.idMal));
+      if (ya) { const e = document.createElement("span"); e.className = "estreno-ya"; e.textContent = "✓ En tu lista · " + (ESTADO_TXT[ya.estado] || ya.estado); acc.appendChild(e); f.classList.add("anadido"); }
+      else {
+        const mas = document.createElement("button"); mas.type = "button"; mas.className = "rec-mas"; mas.textContent = "+ Pendiente";
+        mas.addEventListener("click", () => {
+          const i = x.inicio || {}, dos = n => String(n).padStart(2, "0");
+          const estreno = i.year ? i.year + (i.month ? "-" + dos(i.month) + (i.day ? "-" + dos(i.day) : "") : "") : "";
+          animes.push(limpiarAnime({ nombre: x.titulo, estado: "pendiente", imagen: x.imagen, total: x.episodios || "", anilistId: x.id, malId: x.idMal,
+            enEmision: x.estado === "RELEASING", sinEstrenar: x.estado === "NOT_YET_RELEASED", estreno, generos: x.generos, prioridad: "media", agregado: Date.now() }));
+          guardar(); dibujarSinSaltar();
+          avisar(`«${x.titulo}» añadido a Pendiente.`, "ok");
+          pintarEstrenos(items);
+        });
+        acc.appendChild(mas);
+      }
+      f.append(img, info, acc);
+      cont.appendChild(f);
+    });
+  }
+
   // ---------- 🎯 Recomendaciones según tus notas ----------
   const CLAVE_RECS = "mis-animes-recs", CLAVE_RECS_NO = "mis-animes-recs-no";
   const GENEROS_ES = { Action: "Acción", Adventure: "Aventura", Comedy: "Comedia", Drama: "Drama", Ecchi: "Ecchi", Fantasy: "Fantasía", Horror: "Terror",
@@ -6146,7 +6299,7 @@ window.GatoNubes = {
       const mas = document.createElement("button"); mas.type = "button"; mas.className = "rec-mas"; mas.textContent = "+ Pendiente";
       mas.addEventListener("click", () => {
         animes.push(limpiarAnime({ nombre: x.titulo, estado: "pendiente", imagen: x.imagen, total: x.episodios || "", anilistId: x.id, malId: x.idMal,
-          enEmision: x.estado === "RELEASING", sinEstrenar: x.estado === "NOT_YET_RELEASED", prioridad: "media", agregado: Date.now() }));
+          enEmision: x.estado === "RELEASING", sinEstrenar: x.estado === "NOT_YET_RELEASED", generos: x.generos, prioridad: "media", agregado: Date.now() }));
         guardar(); dibujarSinSaltar();
         f.classList.add("anadido"); mas.textContent = "✓ Añadido"; mas.disabled = true; quitar.hidden = true;
         avisar(`«${x.titulo}» añadido a Pendiente.`, "ok");
@@ -6366,6 +6519,7 @@ window.GatoNubes = {
     if (m.id) anime.anilistId = m.id;
     if (m.idMal) anime.malId = m.idMal;
     if (m.episodes) anime.total = m.episodes;
+    if (m.genres && m.genres.length) anime.generos = m.genres.slice(0, 12);
     ponerEstreno(anime, m.status === "NOT_YET_RELEASED", m.startDate);
     anime.enEmision = m.status === "RELEASING" || m.status === "HIATUS";
     if (anime.emisionManual === "terminado") {
@@ -6858,6 +7012,21 @@ window.GatoNubes = {
     if (cambios) { try { fotoDiversion(); } catch (e) {} guardar(); dibujarSinSaltar(); }
   }
   setTimeout(() => revisarEmisionKitsu(), 10000);
+  // 🏷️ Trae de AniList los géneros de los animes que aún no los tienen (de 10 en 10, sin prisa)
+  async function rellenarGeneros() {
+    const faltan = animes.filter(a => !a.generos && (a.anilistId || a.malId));
+    for (let i = 0; i < faltan.length; i += 10) {
+      const lote = faltan.slice(i, i + 10), v = {};
+      const partes = lote.map((a, j) => { if (a.anilistId) { v["i" + j] = a.anilistId; return `a${j}: Media(id: $i${j}, type: ANIME) { id genres }`; } v["m" + j] = a.malId; return `a${j}: Media(idMal: $m${j}, type: ANIME) { id genres }`; });
+      const decl = Object.keys(v).map(k => "$" + k + ": Int").join(", ");
+      let d; try { d = await consultaAniList(`query (${decl}) { ${partes.join(" ")} }`, v, false); } catch (e) { return; }
+      let cambio = false;
+      lote.forEach((a, j) => { const m = d && d["a" + j]; if (m) { a.generos = (m.genres && m.genres.length) ? m.genres.slice(0, 12) : ["?"]; if (!a.anilistId && m.id) a.anilistId = m.id; cambio = true; } });
+      if (cambio) { guardar(); dibujarSinSaltar(); }
+    }
+  }
+  setTimeout(() => rellenarGeneros().catch(() => {}), 15000);
+  setInterval(() => rellenarGeneros().catch(() => {}), 6 * 3600000);
   setInterval(() => { if (!document.hidden) revisarEmisionKitsu(); }, 6 * 60 * 60 * 1000);
 
   // Botón «¿Ya terminó?» en la ventana del anime (para cuando ninguna web lo ha actualizado)
