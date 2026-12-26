@@ -120,7 +120,8 @@
   .subtitulo { color: var(--t1) !important; font-weight: 500; }
   .resumen { color: var(--t1) !important; }
 
-  .contenedor { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  /* La página usa más ancho en pantallas grandes, dejando siempre ~260px a cada lado para el gato entre nubes */
+  .contenedor { max-width: clamp(640px, calc(100vw - 660px), 800px); margin: 0 auto; padding: 24px 16px 48px; }
   h1 { margin: 0 0 4px; font-size: 46px; font-style: italic; font-weight: 800; line-height: 1.05; }
   @media (max-width: 420px) { h1 { font-size: 34px; } }
   h1 { white-space: nowrap; }
@@ -1351,7 +1352,13 @@
     .atajos button span { width: 100%; max-width: 44px; height: auto; aspect-ratio: 1; font-size: 18px; border-radius: 13px; }
     .atajos .largo { display: none; } .atajos .corto { display: inline; }
   }
-  @media (min-width: 560px) { .atajos { justify-content: center; gap: 14px; } }
+  /* En pantallas medianas y grandes: los 9 atajos repartidos a lo ancho, sin cortarse */
+  @media (min-width: 560px) {
+    .atajos { justify-content: space-between; gap: 6px; overflow: visible; }
+    .atajos button { flex: 1 1 0; min-width: 0; width: auto; white-space: nowrap; }
+    .atajos button span { width: 100%; max-width: 56px; height: auto; aspect-ratio: 1; }
+  }
+  @media (min-width: 560px) and (max-width: 1239px) { .atajos .largo { display: none; } .atajos .corto { display: inline; } .atajos button { font-size: 11px; } }
   /* Calendario pequeño (móvil) */
   .cal-mini { margin: 0 0 14px; padding: 12px; border-radius: 20px; background: rgba(var(--panel-rgb), .86); border: 1px solid var(--borde); }
   .cal-mini-cab { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 10px; font-size: 15px; color: var(--t0); }
